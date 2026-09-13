@@ -2,15 +2,36 @@
   {
     "objectID": "about.html",
     "href": "about.html",
-    "title": "About",
+    "title": "About Me",
     "section": "",
-    "text": "About this site"
+    "text": "I studied mechatronics engineering, though that wasn’t where I started. I spent three years studying civil engineering before deciding to change my major.\nAlong the way, I had the opportunity to do an exchange abroad in Seoul, South Korea, at Yonsei University. If you’ve seen Parasite, you’ve seen where I studied."
   },
   {
     "objectID": "index.html",
     "href": "index.html",
     "title": "Luis Mario",
     "section": "",
-    "text": "This is a Quarto website.\nTo learn more about Quarto websites visit https://quarto.org/docs/websites."
+    "text": "If I had to describe myself in one word, it would be Driven.\nI’m currently part of a Master of Data Science program, where I was selected for the Master of Data Science Scholarship — awarded to a student who has demonstrated academic and leadership achievement.\nBefore starting the program, I built Coftalmo, software for ophthalmologists in Mexico that doctors still use today. I also did research at Harvard Medical School, with FNNDSC and ShinLab.\nWant the longer story — how I got here, why data science, and what I do outside of it? Read more about me →"
+  },
+  {
+    "objectID": "about.html#background",
+    "href": "about.html#background",
+    "title": "About Me",
+    "section": "",
+    "text": "I studied mechatronics engineering, though that wasn’t where I started. I spent three years studying civil engineering before deciding to change my major.\nAlong the way, I had the opportunity to do an exchange abroad in Seoul, South Korea, at Yonsei University. If you’ve seen Parasite, you’ve seen where I studied."
+  },
+  {
+    "objectID": "about.html#why-data-science",
+    "href": "about.html#why-data-science",
+    "title": "About Me",
+    "section": "Why Data Science",
+    "text": "Why Data Science\nI chose data science because my goal is to work as a data scientist in places where it’s hard to turn data into insight — and to help the people I work with make smarter decisions."
+  },
+  {
+    "objectID": "about.html#outside-of-data-science",
+    "href": "about.html#outside-of-data-science",
+    "title": "About Me",
+    "section": "Outside of Data Science",
+    "text": "Outside of Data Science\nOutside of data science, I cook with friends, and I’m learning French — my goal is to speak it fluently by 2027. I love watching movies in French, and once I get there, Chinese is next. I also enjoy playing and watching tennis and golf."
   }
 ]

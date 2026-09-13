@@ -1,5 +1,17 @@
 ---
-title: "About"
+title: "About Me"
 ---
 
-About this site
+## Background
+
+I studied mechatronics engineering, though that wasn't where I started. I spent three years studying civil engineering before deciding to change my major.
+
+Along the way, I had the opportunity to do an exchange abroad in Seoul, South Korea, at Yonsei University. If you've seen *Parasite*, you've seen where I studied.
+
+## Why Data Science
+
+I chose data science because my goal is to work as a data scientist in places where it's hard to turn data into insight — and to help the people I work with make smarter decisions.
+
+## Outside of Data Science
+
+Outside of data science, I cook with friends, and I'm learning French — my goal is to speak it fluently by 2027. I love watching movies in French, and once I get there, Chinese is next. I also enjoy playing and watching tennis and golf.

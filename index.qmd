@@ -1,7 +1,29 @@
 ---
 title: "Luis Mario"
+image: images/profile.jpg
+about:
+  template: trestles
+  image-shape: round
+  links:
+    - icon: linkedin
+      text: LinkedIn
+      href: https://linkedin.com/in/your-profile
+    - icon: github
+      text: GitHub
+      href: https://github.com/your-username
+    - icon: envelope
+      text: Email
+      href: mailto:itsluismario@gmail.com
 ---
 
-This is a Quarto website.
+::: {style="text-align: left;"}
+![](images/profile.png){width=250px style="border-radius: 25%;"}
+:::
 
-To learn more about Quarto websites visit <https://quarto.org/docs/websites>.
+If I had to describe myself in one word, it would be **Driven**.
+
+I'm currently part of a Master of Data Science program, where I was selected for the Master of Data Science Scholarship — awarded to a student who has demonstrated academic and leadership achievement.
+
+Before starting the program, I built [Coftalmo](https://coftalmo.com), software for ophthalmologists in Mexico that doctors still use today. I also did research at Harvard Medical School, with [FNNDSC](https://www.fnndsc.org/) and [ShinLab](https://shinlab.bwh.harvard.edu/).
+
+Want the longer story — how I got here, why data science, and what I do outside of it? [Read more about me →](about.qmd)
