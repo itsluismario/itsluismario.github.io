@@ -33,5 +33,12 @@
     "title": "About Me",
     "section": "Outside of Data Science",
     "text": "Outside of Data Science\nOutside of data science, I cook with friends, and I’m learning French — my goal is to speak it fluently by 2027. I love watching movies in French, and once I get there, Chinese is next. I also enjoy playing and watching tennis and golf."
+  },
+  {
+    "objectID": "posts/first-weeks/blog.html",
+    "href": "posts/first-weeks/blog.html",
+    "title": "First Weeks as a Data Scientist",
+    "section": "",
+    "text": "Here’s my first photo starting this journey as a data scientist. My goal isn’t just to learn as much as I can — it’s also to make friends along the way.\nThis term I’m taking Programming for Data Science, Computing Platforms for Data Science, Programming for Data Manipulation, and Descriptive Statistics and Probability for Data Science. It’s been a rollercoaster — I had to live off campus for the first two weeks, which made the start even more chaotic.\nOn weekends, I’ve been grinding LeetCode problems and getting back into shape to play water polo. I’m also the international student representative for my cohort (2026/2027)."
   }
 ]
