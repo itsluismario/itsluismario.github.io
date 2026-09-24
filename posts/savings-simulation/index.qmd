@@ -1,0 +1,204 @@
+---
+title: "How do monthly contributions affect long-term savings?"
+author: "Luis Mario"
+date: "2026-09-24"
+categories: [Python, R, Simulation]
+engine: knitr
+execute:
+  echo: true
+---
+
+## Question and assumptions
+
+How do monthly contributions of $100, $250, and $500 affect
+the accumulated balance after 10 years?
+
+We generate synthetic data in Python and pass the results to R using
+reticulate. No external dataset is required.
+
+Each scenario starts with a zero balance. Contributions are made at
+the end of each month. Monthly returns are independent draws from
+a normal distribution with a mean of 0.004 and a standard deviation
+of 0.03. These are illustrative assumptions, not estimates from
+historical market data or predictions.
+
+We exclude taxes, fees, and inflation. We use the same simulated
+return paths for all contribution amounts to make a fair comparison.
+
+## Connect R to Python
+
+We explicitly select the Python environment provided by `uv run`.
+
+```{r}
+#| label: setup
+#| message: false
+#| warning: false
+
+library(reticulate)
+library(ggplot2)
+
+use_python(Sys.which("python"), required = TRUE)
+```
+
+## Generate monthly returns in Python
+
+We simulate 1,000 possible return paths over 120 months.
+A fixed random seed makes the results reproducible.
+
+```{python}
+#| label: simulate-returns
+
+import random
+
+rng = random.Random(521)
+n_simulations = 1000
+n_months = 120
+contributions = [100, 250, 500]
+
+return_paths = [
+    [rng.gauss(0.004, 0.03) for _ in range(n_months)]
+    for _ in range(n_simulations)
+]
+
+print(f"Simulated paths: {len(return_paths)}")
+print(f"Months per path: {len(return_paths[0])}")
+```
+
+## Calculate final balances in Python
+
+Each month, the existing balance earns the simulated return.
+We then add the monthly contribution.
+
+```{python}
+#| label: calculate-balances
+
+monthly_contribution = []
+simulation_id = []
+final_balance = []
+
+for contribution in contributions:
+    for simulation, returns in enumerate(return_paths, start=1):
+        balance = 0.0
+
+        for monthly_return in returns:
+            balance = balance * (1 + monthly_return) + contribution
+
+        monthly_contribution.append(contribution)
+        simulation_id.append(simulation)
+        final_balance.append(balance)
+
+print(f"Scenario outcomes: {len(final_balance)}")
+print(f"First simulated final balance: ${final_balance[0]:,.2f}")
+```
+
+## Transfer the results to R
+
+The `py$` interface reads the objects created in Python.
+R uses these simulated balances directly; it does not rerun the simulation.
+
+```{r}
+#| label: transfer-results
+
+results <- data.frame(
+  monthly_contribution = unlist(py$monthly_contribution),
+  simulation = unlist(py$simulation_id),
+  final_balance = unlist(py$final_balance)
+)
+
+stopifnot(nrow(results) == 3000)
+head(results)
+```
+
+## Summarize the outcomes in R
+
+For each contribution amount, we report total deposits and the
+10th, 50th, and 90th percentiles of simulated final balances.
+These percentiles describe outcomes under our assumed model.
+
+```{r}
+#| label: summarize-results
+
+groups <- split(results, results$monthly_contribution)
+
+summary_table <- do.call(rbind, lapply(groups, function(group) {
+  contribution <- group$monthly_contribution[1]
+  percentiles <- quantile(
+    group$final_balance,
+    probs = c(0.1, 0.5, 0.9),
+    names = FALSE
+  )
+
+  data.frame(
+    monthly_contribution = contribution,
+    total_deposits = contribution * 120,
+    p10_balance = percentiles[1],
+    median_balance = percentiles[2],
+    p90_balance = percentiles[3]
+  )
+}))
+
+rownames(summary_table) <- NULL
+
+knitr::kable(
+  summary_table,
+  digits = 0,
+  col.names = c(
+    "Monthly contribution ($)",
+    "Total deposits ($)",
+    "10th percentile ($)",
+    "Median balance ($)",
+    "90th percentile ($)"
+  )
+)
+```
+
+## Visualize the results in R
+
+The boxes show the distribution of final balances across simulated
+paths. Red diamonds mark the amount deposited over 10 years.
+
+```{r}
+#| label: fig-savings
+#| fig-cap: "Simulated balances after 10 years by monthly contribution. Red diamonds show total deposits."
+#| fig-width: 7
+#| fig-height: 5
+
+ggplot(
+  results,
+  aes(x = factor(monthly_contribution), y = final_balance)
+) +
+  geom_boxplot(fill = "steelblue", alpha = 0.6, outlier.alpha = 0.2) +
+  geom_point(
+    data = summary_table,
+    aes(
+      x = factor(monthly_contribution),
+      y = total_deposits
+    ),
+    inherit.aes = FALSE,
+    color = "firebrick",
+    shape = 18,
+    size = 4
+  ) +
+  labs(
+    x = "Monthly contribution ($)",
+    y = "Final balance ($)",
+    title = "Monthly contributions and simulated savings"
+  ) +
+  theme_minimal()
+```
+
+## Findings and limitations
+
+Larger monthly contributions produce larger final balances.
+Because all scenarios share the same return paths and start at zero,
+contributing five times as much produces exactly five times the
+balance for any given path. This proportionality follows from
+the model's calculation.
+
+The spread of outcomes illustrates how uncertain returns can affect
+the final balance. Larger contributions also produce a larger spread
+in dollar terms.
+
+Real returns may have extreme events and dependence over time that
+this simple model does not capture. The results depend on our chosen
+assumptions and omit taxes, fees, and inflation.

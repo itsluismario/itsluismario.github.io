@@ -67,3 +67,16 @@ The analyses do not download data during rendering.
 GitHub Pages serves the rendered files from `docs/` on the `main`
 branch. After changing the source files, render the site and commit
 the updated source and rendered output.
+
+## R and Python in one post
+
+The post "How do monthly contributions affect long-term savings?"
+uses Python to simulate savings and R to summarize and visualize
+the results. Objects are transferred from Python to R through
+`reticulate`.
+
+The data are synthetic and generated with a fixed random seed.
+No external data download is required.
+
+Render from the repository root using `uv run quarto render`.
+This lets reticulate use the project's Python environment.
