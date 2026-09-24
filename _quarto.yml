@@ -12,6 +12,8 @@ website:
         text: About
       - href: posts/first-weeks/blog.qmd
         text: Blog
+      - href: blog.qmd
+        text: Blog
 
 format:
   html:

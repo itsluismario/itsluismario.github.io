@@ -1,5 +1,14 @@
 ---
-title: "My first weeks in MDS"
-author: "Luis Mario"
-date: 2026-09-10
+title: "First Weeks as a Data Scientist"
+date: 2026-09-13
+categories: [personal, mds]
 ---
+
+![](first-photo.png)
+
+Here's my first photo starting this journey as a data scientist. My goal isn't just to learn as much as I can — it's also to make friends along the way.
+ 
+This term I'm taking Programming for Data Science, Computing Platforms for Data Science, Programming for Data Manipulation, and Descriptive Statistics and Probability for Data Science. It's been a rollercoaster — I had to live off campus for the first two weeks, which made the start even more chaotic.
+ 
+On weekends, I've been grinding LeetCode problems and getting back into shape to play water polo. I'm also the international student representative for my cohort (2026/2027).
+ 

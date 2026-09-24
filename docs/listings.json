@@ -1,6 +1,10 @@
 [
   {
-    "listing": "/posts/first-weeks/blog.html",
-    "items": []
+    "listing": "/blog.html",
+    "items": [
+      "/posts/penguin-flippers/index.html",
+      "/posts/penguin-body-mass/index.html",
+      "/posts/first-weeks/index.html"
+    ]
   }
 ]
