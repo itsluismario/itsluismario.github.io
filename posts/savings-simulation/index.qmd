@@ -143,11 +143,11 @@ knitr::kable(
   summary_table,
   digits = 0,
   col.names = c(
-    "Monthly contribution ($)",
-    "Total deposits ($)",
-    "10th percentile ($)",
-    "Median balance ($)",
-    "90th percentile ($)"
+    "Monthly contribution (dollars)",
+    "Total deposits (dollars)",
+    "10th percentile (dollars)",
+    "Median balance (dollars)",
+    "90th percentile (dollars)"
   )
 )
 ```
@@ -180,7 +180,7 @@ ggplot(
     size = 4
   ) +
   labs(
-    x = "Monthly contribution ($)",
+    x = "Monthly contribution (dollars)",
     y = "Final balance ($)",
     title = "Monthly contributions and simulated savings"
   ) +
