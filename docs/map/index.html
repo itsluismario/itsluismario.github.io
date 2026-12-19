@@ -625,9 +625,27 @@ body .mapscroll{box-shadow:0 0 0 1px rgba(58,36,22,.3),0 36px 60px -34px rgba(30
       facts: [[L('Cohort', 'Cohorte'), L('Cohort representative for international students: I bring their feedback to the program and support community initiatives.', 'Représentant de cohorte des étudiants internationaux : je transmets leurs commentaires au programme et soutiens des initiatives communautaires.')],
               [L('Before', 'Avant'), L('B.S. Mechatronics Engineering, Instituto Tecnológico y de Estudios Superiores de Monterrey, Querétaro, Mexico · Aug 2015 – Dec 2022', 'B.Sc. en génie mécatronique, Instituto Tecnológico y de Estudios Superiores de Monterrey, Querétaro, Mexique · août 2015 – déc. 2022')]] },
 
-    { f: .16, elev: 5700, side: 'r', kind: L('Projects', 'Projets'), short: L('MDS projects', 'Projets MDS'), soon: true,
+    { f: .16, elev: 5700, side: 'r', kind: L('Projects', 'Projets'), short: L('MDS projects', 'Projets MDS'),
       title: L('Master in Data Science projects', 'Projets de la maîtrise en science des données'),
-      summary: L('Course and capstone projects from the program will be added here, each with its own link.', 'Les projets de cours et le projet de synthèse du programme seront ajoutés ici, chacun avec son lien.') },
+      summary: L('Three projects from the program, from clinical prediction to an AI agent. Each one links to its report and its code.', 'Trois projets du programme, de la prédiction clinique à un agent d’IA. Chacun renvoie à son rapport et à son code.'),
+      value: L('End-to-end work: framing the question, comparing models against a baseline, reporting honest results and shipping reproducible reports.', 'Du travail de bout en bout : formuler la question, comparer des modèles à une référence, présenter des résultats honnêtes et livrer des rapports reproductibles.'),
+      items: [
+        { name: 'Forest cover type prediction', meta: L('Machine learning · Colorado, USA', 'Apprentissage automatique · Colorado, États-Unis'),
+          desc: L('Predicted which of 7 tree cover types dominates a 30 m × 30 m forest cell using only map variables such as elevation, slope and distance to water. Compared a baseline, logistic regression, random forest and XGBoost on 581,012 cells, added 4 engineered features and tuned XGBoost with Optuna to reach 0.950 macro F1 and 0.973 accuracy on held-out data.',
+                  'Prédit lequel des 7 types de couvert forestier domine une cellule de 30 m × 30 m à partir de variables cartographiques (altitude, pente, distance à l’eau). Comparé une référence, la régression logistique, la forêt aléatoire et XGBoost sur 581 012 cellules, ajouté 4 variables conçues et optimisé XGBoost avec Optuna pour atteindre un F1 macro de 0,950 et une exactitude de 0,973 sur des données de test.'),
+          tech: ['Python', 'XGBoost', 'Optuna', 'SHAP', 'Quarto'],
+          links: [[L('Report', 'Rapport'), 'https://itsluismario.github.io/forest-cover-type/'], ['GitHub', 'https://github.com/itsluismario/forest-cover-type/']] },
+        { name: 'Heart failure mortality prediction', meta: L('Classification · Clinical data', 'Classification · Données cliniques'),
+          desc: L('Asked whether routine clinical measurements can predict death during follow-up in 299 heart failure patients. Compared a standardized logistic regression with a baseline that always predicts survival: 73.3% test accuracy and 42.1% recall (8 of 19 deaths found), so we concluded it is not reliable enough for clinical decisions.',
+                  'Se demande si des mesures cliniques courantes peuvent prédire le décès durant le suivi chez 299 patients atteints d’insuffisance cardiaque. Comparé une régression logistique standardisée à une référence qui prédit toujours la survie : 73,3 % d’exactitude et 42,1 % de rappel (8 décès sur 19 repérés), d’où la conclusion qu’elle n’est pas assez fiable pour des décisions cliniques.'),
+          tech: ['Python', L('Logistic regression', 'Régression logistique'), L('Cross-validation', 'Validation croisée')],
+          links: [[L('Report', 'Rapport'), 'https://itsluismario.github.io/heart-failure-mortality-prediction/'], ['GitHub', 'https://github.com/itsluismario/heart-failure-mortality-prediction']] },
+        { name: 'ETF Agent Report', meta: L('AI agent · Data pipeline', 'Agent d’IA · Pipeline de données'),
+          desc: L('Built a monthly report that explains which holdings drove a Fidelity ETF’s performance, so investors stay engaged without trading. An n8n workflow loads holdings and month-end prices into Postgres, computes returns in SQL and uses a Gemini agent to write summaries and answer questions in a live dashboard.',
+                  'Conçu un rapport mensuel qui explique quels titres ont mené la performance d’un FNB Fidelity, pour garder les investisseurs engagés sans transaction. Un flux n8n charge les titres et les prix de fin de mois dans Postgres, calcule les rendements en SQL et utilise un agent Gemini pour rédiger des résumés et répondre aux questions dans un tableau de bord en direct.'),
+          tech: ['n8n', 'Gemini', 'Postgres', 'SQL', 'Alpha Vantage'],
+          links: [[L('Presentation', 'Présentation'), 'https://itsluismario.github.io/ETF-agent-report/presentation/presentation-preview.html#/title-slide'], ['GitHub', 'https://github.com/itsluismario/ETF-agent-report']] }
+      ] },
 
     { f: .20, elev: 5800, side: 'r', kind: L('Blog', 'Blogue'), short: L('Blog', 'Blogue'),
       title: L('Data analysis blog', 'Blogue d’analyse de données'),
@@ -639,7 +657,7 @@ body .mapscroll{box-shadow:0 0 0 1px rgba(58,36,22,.3),0 36px 60px -34px rgba(30
         { name: 'How do monthly contributions affect long-term savings?', meta: L('Sep 24, 2026', '24 sept. 2026'), desc: L('Simulates the balance after 10 years for monthly contributions of $100, $250 and $500.', 'Simule le solde après 10 ans pour des cotisations mensuelles de 100 $, 250 $ et 500 $.'), tech: ['Python', 'R', L('Simulation', 'Simulation')], links: [[L('Read the post', 'Lire l’article'), 'https://itsluismario.github.io/posts/savings-simulation/index.html']] },
         { name: 'First Weeks as a Data Scientist', meta: L('Sep 13, 2026', '13 sept. 2026'), desc: L('A personal post about starting the program, with my goals of learning and making friends.', 'Un article personnel sur le début du programme, avec mes objectifs : apprendre et me faire des amis.'), tech: [L('Personal', 'Personnel'), 'MDS'], links: [[L('Read the post', 'Lire l’article'), 'https://itsluismario.github.io/posts/first-weeks/index.html']] }
       ],
-      links: [[L('All posts', 'Tous les articles'), 'https://itsluismario.github.io/blog.html']] },
+      links: [[L('Posts as tree rings', 'Articles en anneaux'), '../blog-rings/index.html'], [L('All posts', 'Tous les articles'), 'https://itsluismario.github.io/blog.html']] },
 
     { f: .23, elev: 5850, side: 'r', kind: L('Skills', 'Compétences'), short: L('Skills', 'Compétences'),
       title: L('Technical skills', 'Compétences techniques'),
