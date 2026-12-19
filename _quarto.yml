@@ -1,12 +1,17 @@
 project:
   type: website
   output-dir: docs
+  resources:
+    - index.html
+    - map/index.html
 
 website:
   title: "Luis Mario"
   navbar:
     left:
-      - href: index.qmd
+      - href: map/index.html
+        text: CV
+      - href: home.qmd
         text: Home
       - href: about.qmd
         text: About
@@ -20,6 +25,3 @@ format:
       - brand
     css: styles.css
     toc: true
-
-
-
