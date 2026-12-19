@@ -267,6 +267,8 @@ body.d3 .scr{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;paddi
     .bul li{position:relative;padding-left:18px}
     .bul li::before{content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;border-left:2px solid var(--red);border-bottom:2px solid var(--red);transform:rotate(-45deg) translate(-1px,-1px)}
     .group{margin:0 0 14px}
+    mark.vb{background:none;color:var(--red-ink);font-weight:600}
+    mark.ach{background:none;color:#a8740f;font-weight:600}
     .group h3{margin:0 0 7px;font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
     .chips{display:flex;flex-wrap:wrap;gap:6px}
     .chip{padding:4px 9px 5px;border:1px solid transparent;border-radius:7px;background:var(--chip);font:400 12.5px/1.2 var(--mono)}
@@ -544,6 +546,20 @@ body .mapscroll{box-shadow:0 0 0 1px rgba(58,36,22,.3),0 36px 60px -34px rgba(30
 }
 @media (min-width:981px) and (max-width:1100px){
   #hud{grid-template-columns:minmax(340px,400px) minmax(200px,230px) minmax(0,1fr)}
+}
+</style>
+<style>
+/* v13: panel de información más grande (puede encimarse sobre el mapa) */
+@media (min-width:981px){
+  #hud{grid-template-columns:minmax(440px,660px) minmax(210px,250px) minmax(0,1fr)}
+  #bar{left:700px}
+  #hud .panel{padding:22px 26px;font-size:15px}
+  #hud .panel h2{font-size:clamp(34px,3.6vw,42px)}
+  .wins b{font-size:34px}
+}
+@media (min-width:981px) and (max-width:1100px){
+  #hud{grid-template-columns:minmax(380px,460px) minmax(200px,230px) minmax(0,1fr)}
+  #bar{left:500px}
 }
 </style>
 <div id="lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="fr" aria-pressed="false">FR</button></div>
@@ -1052,15 +1068,19 @@ body .mapscroll{box-shadow:0 0 0 1px rgba(58,36,22,.3),0 36px 60px -34px rgba(30
   Object.assign(ICONS, { 'R': 'devicon-r-original', 'Java': 'devicon-java-plain', 'Arduino': 'devicon-arduino-plain', 'MySQL': 'devicon-mysql-plain', 'Stepper motors': 'ico ico-cog' });
   const A = v => v ? (v[lang] || v.en || []) : [];
   const chipHtml = (c, cls) => `<span class="chip${cls ? ' ' + cls : ''}">${iconFor(typeof c === 'string' ? c : c.en)}${esc(T(c))}</span>`;
+  /* resalta logros (números, %, becas, artículos) y verbos de acción */
+  const ACH = /(?<![\p{L}\d])(\d+\s?%|\d+\s+(?:detailed\s+coding\s+)?pipelines(?:\s+de\s+code\s+détaillés)?|legali[sz]ation|légalisation|co-?authored|cosign\p{L}*|scholarship|bourse)(?![\p{L}\d])/giu;
+  const VB = /(?<![\p{L}\d])(turned|shows|leading|mobili[sz]ing|a transformé|montre|diriger|mobiliser|achieved|acquired|analy[sz]ed|automated|built|captured|cut|reduced|collected|controlled|created|delivered|designed|developed|implemented|integrated|led|organi[sz]ed|programmed|printed|tested|worked|talked|wrote|selected|did|acquisition|développement|création|mise en place|livraison|collaboration|conception|programmation|direction|organisation|intégration|commande|discussions|sélectionné|obtenu|réduire|j’ai créé|j’ai aussi fait)(?![\p{L}])/giu;
+  const hl = t => t.replace(ACH, '<mark class="ach">$1</mark>').replace(VB, '<mark class="vb">$1</mark>');
   function renderPanel(i) {
     const s = STATIONS[i], n = String(i + 1).padStart(2, '0');
     let h = `<article class="st"><div class="scr"><p class="eyebrow"><span class="kind">${esc(T(s.kind))}</span><span>${n} / ${STATIONS.length}</span><span>${fmt(s.elev)} m</span></p>`;
     h += `<h2>${esc(T(s.title))}</h2><p class="lead">${esc(T(s.summary))}</p>`;
     if (s.wins) h += '<ul class="wins">' + s.wins.map(w => `<li><b>${esc(T(w[0]))}</b><span>${esc(T(w[1]))}</span></li>`).join('') + '</ul>';
-    if (s.value) h += `<p class="value"><em>${esc(T(UI.value))}</em>${esc(T(s.value))}</p>`;
+    if (s.value) h += `<p class="value"><em>${esc(T(UI.value))}</em>${hl(esc(T(s.value)))}</p>`;
     if (s.soon) h += `<p class="flag">${esc(T(UI.soon))}</p>`;
     if (s.facts) h += '<dl class="facts">' + s.facts.map(f => `<div><dt>${esc(T(f[0]))}</dt><dd>${f[2] ? `<a href="${esc(f[2])}" target="_blank" rel="noopener">${esc(T(f[1]))}</a>` : esc(T(f[1]))}</dd></div>`).join('') + '</dl>';
-    if (s.bullets) h += '<ul class="bul">' + A(s.bullets).map(b => `<li>${esc(b)}</li>`).join('') + '</ul>';
+    if (s.bullets) h += '<ul class="bul">' + A(s.bullets).map(b => `<li>${hl(esc(b))}</li>`).join('') + '</ul>';
     if (s.sections) h += s.sections.map(x => `<div class="group"><h3>${esc(T(x[0]))}</h3><p style="margin:0">${esc(T(x[1]))}</p></div>`).join('');
     if (s.note) h += `<p class="lead" style="margin-top:4px">${esc(T(s.note))}</p>`;
     if (s.groups) s.groups.forEach(g => { h += `<div class="group"><h3>${esc(T(g[0]))}</h3><div class="chips">` + g[1].map(c => chipHtml(c, g[2])).join('') + '</div></div>'; });
