@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Luis Mario: CV as an interactive map of Mount Everest. / CV sous forme de carte interactive de l’Everest.">
+<title>Luis Mario · CV</title>
+<meta name="claude:search" content="Mapa topográfico 3D interactivo del Monte Everest que funciona como CV, con capas de curvas de nivel que se separan y se giran, tarjetas al frente y un día que pasa del amanecer a la noche. Cada campamento de la ruta es una estación: al hacer clic se desbloquea formación, habilidades, un proyecto o los datos de contacto. Tiene curvas de nivel, relieve sombreado, una ruta de ascenso en rojo y un perfil de altitud, sobre una hoja crema con tarjetas blancas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@1&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Plan: una hoja crema sobre una mesa de dibujo beige con puntos. Mapa azul grisáceo de nieve y roca, ruta roja, tarjetas blancas
+   con borde fino. Títulos en serif cursiva, datos en mono, etiquetas en versalitas. El rojo solo marca lo desbloqueado y la ruta.
+   Layout: mapa y perfil a la izquierda; tarjetas (título, avance, detalle) a la derecha; en móvil se apilan. */
+:root{--table:#d9cdb4;--paper:#f4ecda;--card:#fffaf0;--ink:#2b1d15;--ink2:#6a5646;--ink3:#7a6858;--rule:#e6dac2;--chip:#efe4cc;--red:#b5501c;--red-ink:#8f3a14;--base:#8a7c52;color-scheme:light;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:var(--table) radial-gradient(circle,rgba(28,35,48,.13) 1px,transparent 1.3px) 0 0/40px 40px;color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+::selection{background:rgba(217,64,31,.2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* ===== Modo 3D: solo con la clase body.d3 (pantallas anchas) ===== */
+body:not(.d3) #toggle,body:not(.d3) #hint{display:none}
+body:not(.d3){padding-bottom:72px}
+body:not(.d3) #stack,body:not(.d3) #fx3d{display:none}
+#table{display:none}
+body.d3{overflow:hidden;height:100vh}
+body.d3 #stage{position:fixed;inset:0;overflow:hidden;perspective:2400px;perspective-origin:50% 40%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+body.d3 #stage.turning{cursor:grabbing}
+body.d3 #world{--gap:19px;--lift:54px;--e:0;position:absolute;left:50%;top:50%;width:1280px;transform-style:preserve-3d;
+  transform:translate(-50%,-50%) translateY(var(--py,0px)) scale(var(--zoom,1)) rotateX(var(--tilt,0deg)) rotateZ(var(--yaw,0deg))}
+body.d3 #table{display:block;position:absolute;left:3%;right:3%;top:5%;bottom:-2%;border-radius:36px;background:rgba(28,35,48,.5);filter:blur(30px);opacity:calc(var(--e)*.85);transform:translateZ(-12px);pointer-events:none}
+body.d3 .sheet,body.d3 .layout,body.d3 .left,body.d3 .side,body.d3 .mapscroll,body.d3 .map{transform-style:preserve-3d}
+body.d3 .sheet{width:1280px;max-width:none;margin:0;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 0 0 1px rgba(28,35,48,.06)}
+body.d3 .layout{display:grid;grid-template-columns:minmax(0,1fr) 440px;align-items:stretch;gap:24px}
+body.d3 .sheet{padding:20px;border-radius:16px}
+body.d3 .side{display:flex}
+body.d3 .left,body.d3 .c-title,body.d3 .c-stats,body.d3 .panel{order:0}
+body.d3 .panel{padding:18px 20px}
+body.d3 .panel h2{font-size:clamp(30px,3.4vw,36px)}
+body.d3 .facts div{grid-template-columns:92px 1fr;gap:12px}
+body.d3 .mapscroll{overflow:visible;border-radius:6px}
+body.d3 .map{overflow:visible;container-type:normal;background:none}
+body.d3 #topo,body.d3 #overlay,body.d3 #peaks{display:none}
+body.d3 .scale i{width:calc(var(--mw,780px)*.1)}
+body.d3 .compass{right:14px;top:auto;bottom:12px}
+
+/* capas del relieve */
+#stack,#fx3d{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
+.bg{position:absolute;inset:0;transform-style:preserve-3d;transform:translateZ(calc(var(--k)*var(--gap)*var(--ek,var(--e))))}
+.bg>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;
+  filter:var(--tint,brightness(1)) drop-shadow(calc(var(--e)*var(--shx,0)*1px) calc(var(--e)*var(--shy,4)*1px) calc(var(--e)*5px) var(--shc,rgba(24,32,46,.4)))}
+.bg.base>canvas{border-radius:6px}
+.bg .sl{position:absolute;inset:0;width:100%;height:100%;filter:var(--tint,brightness(1));transform:translateZ(calc(var(--n)*var(--e)*-2.6px))}
+.bg .rt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:translateZ(.6px)}
+.bg .rt path{vector-effect:non-scaling-stroke}
+
+/* pines, picos y escalador: tallo en 3D y cabeza que mira a la cámara */
+.pinw,.peakw,.climbw{position:absolute;left:var(--x);top:var(--y);width:0;height:0;transform-style:preserve-3d;transform:translateZ(calc(var(--k)*var(--gap)*var(--ek,var(--e))))}
+.climbw{--lift:30px}
+.bb{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;
+  transform:translateZ(calc(var(--lift)*var(--e))) rotateZ(calc(var(--yaw,0deg)*-1)) rotateX(calc(var(--tilt,0deg)*-1))}
+.stem{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+.stem::before,.stem::after{content:"";position:absolute;left:-.75px;top:0;width:1.5px;height:calc(var(--lift)*var(--e));transform-origin:50% 0;
+  background:linear-gradient(rgba(28,35,48,.75),rgba(28,35,48,.2))}
+.stem::before{transform:rotateX(90deg)}
+.stem::after{transform:rotateX(90deg) rotateY(90deg)}
+.pinw::before{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff;opacity:min(1,calc(var(--e)*3))}
+.peakw::before{content:"";position:absolute;left:-5px;top:-4px;width:0;height:0;border:5px solid transparent;border-bottom:8px solid var(--ink);border-top:0;opacity:min(1,calc(var(--e)*3))}
+.climbw .dot3{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px #fff,0 3px 8px rgba(28,35,48,.45)}
+body.d3 .bb .pin{left:0;top:0;pointer-events:auto}
+.bb .peak{left:0;top:0;transform:translate(-50%,-100%);padding-bottom:3px}
+.bb .peak::before{display:none}
+body.d3 .compass,body.d3 .scale{transform:translateZ(1px)}
+body.d3 .cartouche{transform:translateZ(calc(var(--e)*11.5*var(--gap) + 1px));box-shadow:0 0 0 1px rgba(28,35,48,.14),0 calc(var(--e)*14px) calc(var(--e)*24px) -8px rgba(28,35,48,.5)}
+
+/* tarjetas: el bloque derecho se levanta y se inclina hacia la cámara */
+body.d3 .side{transform-origin:50% 100%;transform:translateZ(calc(var(--e)*22px)) rotateX(calc(var(--lean,0deg)*-1))}
+body.d3 .card{box-shadow:inset 0 0 0 1px var(--rule),0 calc(var(--e)*12px) calc(var(--e)*26px) -8px rgba(28,35,48,calc(var(--e)*.45))}
+body.d3 .c-title{transform:translateZ(calc(var(--e)*30px))}
+body.d3 .c-stats{transform:translateZ(calc(var(--e)*18px))}
+body.d3 .panel{transform:translateZ(calc(var(--e)*8px))}
+body.d3 .profile{transform:translateZ(calc(var(--e)*8px))}
+body.d3 .st{animation:fadein .35s ease both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+body.d3 .tag{display:none}
+body.d3 .pin.open .tag,body.d3 .pin:hover .tag{display:flex}
+body.d3 .pin:hover{z-index:5}
+body.d3 .side{contain:size}
+body.d3 .panel{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+body.d3 .st{display:flex;flex-direction:column;flex:1;min-height:0}
+body.d3 .scr{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:6px;margin-right:-6px;scrollbar-width:thin;scrollbar-color:#c9ced8 transparent}
+
+/* barra inferior */
+#bar{display:flex;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;align-items:center;gap:14px;padding:6px 16px 6px 6px;border-radius:999px;background:rgba(246,245,241,.92);box-shadow:0 0 0 1px rgba(28,35,48,.1),0 10px 24px -10px rgba(28,35,48,.5)}
+#toggle{appearance:none;border:0;border-radius:999px;padding:10px 16px 11px;background:var(--ink);color:#fff;font:600 13px/1 var(--sans);min-width:160px}
+#toggle:hover{background:#2a3345}
+#viewbtn{appearance:none;border:0;border-radius:999px;padding:10px 16px 11px;background:var(--chip);color:var(--ink);font:600 13px/1 var(--sans);min-width:96px}
+#viewbtn:hover{background:var(--rule)}
+#hint{font:400 11.5px/1.2 var(--mono);color:var(--ink2);white-space:nowrap}
+@media (max-width:1200px){#hint{display:none}body.d3 #bar{padding-right:6px}}
+
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/devicon/2.14.0/devicon.min.css">
+</head>
+<body class="pg">
+
+<style>
+.sheet{max-width:1440px;margin:22px auto;padding:20px;background:var(--paper);border-radius:16px;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 24px 48px -28px rgba(28,35,48,.45),0 0 0 1px rgba(28,35,48,.06)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}
+.left{min-width:0;display:flex;flex-direction:column;gap:14px}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 1px var(--rule);padding:16px 18px}
+.eyebrow{font:600 11px/1.3 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
+
+.brand{display:flex;align-items:center;gap:8px;margin:-2px 0 12px;color:var(--ink2);font-size:13px}
+.brand svg{width:18px;height:18px;flex:none}
+.brand b{color:var(--ink);font-weight:600}
+.brand .meta{margin-left:auto;font:400 11px/1 var(--mono);color:var(--ink3)}
+.c-title h1{margin:5px 0 6px;font:italic 400 clamp(32px,4.2vw,38px)/1.1 var(--serif);letter-spacing:-.005em;text-wrap:balance}
+.c-title p{margin:0;color:var(--ink2)}
+
+.c-stats{padding:14px 18px 12px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr)}
+.nums>div+div{border-left:1px solid var(--rule);padding-left:16px}
+.nums .eyebrow{display:block}
+.nums output{display:block;margin-top:2px;font:600 22px/1.2 var(--sans);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.nums output span{margin-left:4px;font-size:13px;font-weight:500;color:var(--ink2)}
+.ticks{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:14px}
+.ticks i{height:6px;border-radius:3px;background:var(--rule);transition:background .3s}
+.ticks i.on{background:var(--red)}
+.stat-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:11px;font:400 11.5px/1 var(--mono);color:var(--ink3)}
+.pillbtn{appearance:none;border:0;border-radius:999px;padding:7px 13px 8px;background:var(--chip);color:var(--ink);font:600 12.5px/1 var(--sans)}
+.pillbtn:hover{background:var(--rule)}
+
+.mapscroll{border-radius:6px;overflow-x:auto;overflow-y:hidden;box-shadow:0 0 0 1px rgba(28,35,48,.16);overscroll-behavior-x:contain;background:var(--base)}
+.map{position:relative;aspect-ratio:1000/700;background:var(--base);overflow:hidden;touch-action:manipulation;container-type:inline-size}
+#topo,#overlay{position:absolute;inset:0;width:100%;height:100%;display:block}
+#overlay{pointer-events:none}
+.cartouche{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.94);border-radius:8px;box-shadow:0 0 0 1px rgba(28,35,48,.14);padding:8px 12px 9px;pointer-events:none}
+.cartouche b{display:block;font:italic 400 24px/1 var(--serif)}
+.cartouche span{display:block;margin-top:5px;font:400 10.5px/1.35 var(--mono);color:var(--ink2)}
+.compass{position:absolute;right:14px;top:100px;width:30px;pointer-events:none;text-align:center;font:600 12px/1 var(--sans);color:var(--ink)}
+.compass svg{display:block;width:100%;height:auto;margin-bottom:2px}
+.scale{position:absolute;left:12px;bottom:12px;pointer-events:none;font:400 10px/1 var(--mono);color:var(--ink2);background:rgba(255,255,255,.92);padding:6px 9px 7px;border-radius:6px;box-shadow:0 0 0 1px rgba(28,35,48,.14)}
+.scale i{display:block;height:5px;border:1.5px solid var(--ink);border-top:0;margin:0 0 5px;width:calc(100cqw*.1)}
+.peak{position:absolute;transform:translate(-50%,0);pointer-events:none;text-align:center;white-space:nowrap;font:italic 400 15px/1.1 var(--serif);color:var(--ink);text-shadow:0 0 3px rgba(255,255,255,.95),0 0 3px rgba(255,255,255,.95),0 0 7px rgba(255,255,255,.85)}
+.peak::before{content:"";display:block;width:0;height:0;margin:0 auto 2px;border:4.5px solid transparent;border-bottom:7px solid var(--ink);border-top:0}
+.peak em{display:block;font:500 10px/1.2 var(--mono);color:#3b4658}
+
+.pin{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;padding:0;border:0;background:#fff;color:var(--ink2);font:600 12px/1 var(--sans);display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--ink3),0 2px 6px -1px rgba(28,35,48,.3);transition:transform .2s,background .2s,box-shadow .2s;z-index:2}
+.pin:hover{transform:translate(-50%,-50%) scale(1.1)}
+.pin.unlocked{background:var(--red);color:#fff;box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px rgba(28,35,48,.28),0 2px 6px -1px rgba(28,35,48,.35)}
+.pin.open{z-index:4;transform:translate(-50%,-50%) scale(1.15);box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px rgba(28,35,48,.28),0 0 0 6px rgba(217,64,31,.22)}
+.tag{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:baseline;gap:7px;white-space:nowrap;text-align:left;background:#fff;color:var(--ink);border-radius:7px;padding:3px 9px 4px;box-shadow:0 0 0 1px rgba(28,35,48,.14),0 3px 8px -3px rgba(28,35,48,.3);transition:background .2s,color .2s}
+.tag b{font:italic 400 16px/1.1 var(--serif)}
+.tag i{font:400 10.5px/1 var(--mono);font-style:normal;color:var(--ink2)}
+.pin.r .tag{left:calc(100% + 9px)}
+.pin.l .tag{right:calc(100% + 9px)}
+.pin.locked .tag b{color:var(--ink2)}
+.pin:hover .tag,.pin.open .tag{background:var(--ink)}
+.pin:hover .tag b,.pin.open .tag b{color:#fff}
+.pin:hover .tag i,.pin.open .tag i{color:#c5ccd8}
+@media (max-width:760px){body:not(.d3):not(.pg) .map{min-width:680px}body:not(.d3):not(.pg) .tag{display:none}body:not(.d3):not(.pg) .pin.open .tag{display:flex;top:auto;bottom:calc(100% + 10px);transform:none;left:50%;right:auto;translate:-50% 0}body:not(.d3):not(.pg) .pin{width:24px;height:24px;font-size:11px}}
+
+.profile{position:relative;height:172px;padding:0}
+.profile .eyebrow{position:absolute;left:18px;top:14px}
+.pf{position:absolute;left:64px;right:24px;top:42px;bottom:30px}
+.pf svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pf-y{position:absolute;left:-54px;transform:translateY(50%);font:400 10px/1 var(--mono);color:var(--ink3)}
+.pf-x{position:absolute;top:calc(100% + 9px);font:400 10px/1 var(--mono);color:var(--ink3);transform:translateX(-50%)}
+.pd{position:absolute;transform:translate(-50%,50%);width:20px;height:20px;border-radius:50%;padding:0;border:0;background:#fff;color:var(--ink2);font:600 10px/1 var(--sans);display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--ink3);z-index:2}
+.pd::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+.pd.unlocked{background:var(--red);color:#fff;box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px rgba(28,35,48,.25)}
+.pd.open{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 4px rgba(217,64,31,.25)}
+
+@media (max-width:980px){
+  .sheet{margin:10px;padding:12px;border-radius:14px}
+  .layout{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .side{display:contents}
+  .c-title{order:1}.c-stats{order:2}.left{order:3}.panel{order:4}
+}
+</style>
+<div id="sky" aria-hidden="true"><div id="stars"></div><div id="sun"></div><div id="moon"></div></div>
+<div id="stage"><div id="world"><div id="table"></div>
+<div class="sheet">
+<main class="layout">
+  <div class="left">
+    <div class="mapscroll" id="mapscroll"><div class="map" id="map">
+      <canvas id="topo" aria-hidden="true"></canvas>
+      <svg id="overlay" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true">
+        <path id="route-halo" fill="none" stroke="#fff" stroke-width="7.5" stroke-opacity=".8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path id="route" fill="none" stroke="#d9401f" stroke-opacity=".75" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path id="route-done" fill="none" stroke="#d9401f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="0 1"/>
+        <circle id="climber" r="6" fill="#1c2330" stroke="#fff" stroke-width="3"/>
+      </svg>
+      <div class="cartouche"><b>Monte Everest</b><span>Sagarmatha · Chomolungma<br>8,849 m · Relieve estilizado</span></div>
+      <div class="compass" aria-hidden="true"><svg viewBox="0 0 30 40"><path d="M15 2 L22 24 L15 19 L8 24 Z" fill="#1c2330"/><path d="M15 38 L8 24 L15 19 L22 24 Z" fill="none" stroke="#1c2330" stroke-width="1"/></svg>N</div>
+      <div class="scale" aria-hidden="true"><i></i>Cuadrícula 2 km · curvas cada 100 m</div>
+      <div id="stack"></div>
+      <div id="fx3d"></div>
+      <div id="peaks"></div>
+      <div id="pins"></div>
+    </div></div>
+  </div>
+</main>
+</div>
+</div></div>
+<div id="hud">
+  <div class="side">
+    <section class="card c-title">
+      <div class="brand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16.5 8 5.5l3 5.2 2-2.7 5 8.5z" fill="#1c2330"/><path d="M8 5.5l1.8 3.1-1.8 1-1.8-1z" fill="#fff" opacity=".9"/></svg><b>Mi CV</b><span class="meta" id="clock">06:12 · Amanecer</span></div>
+      <span class="eyebrow">Expedición · Monte Everest</span>
+      <h1>Mi ruta a la cumbre</h1>
+      <p>Cada campamento guarda una parte de mi CV. Haz clic en una estación para subir hasta ella y desbloquearla.</p>
+    </section>
+    <section class="card c-stats" aria-label="Avance de la expedición">
+      <div class="nums" aria-live="polite">
+        <div><span class="eyebrow">Altitud</span><output id="altval">5,364<span>m</span></output></div>
+        <div><span class="eyebrow">Campamentos</span><output id="altcount">1<span>de 10</span></output></div>
+        <div><span class="eyebrow">Falta</span><output id="altleft">3,485<span>m</span></output></div>
+      </div>
+      <div class="ticks" id="ticks"></div>
+      <div class="stat-foot"><span>Cumbre · 8,849 m</span><button class="pillbtn" id="unlockall" type="button">Desbloquear todos</button></div>
+    </section>
+    <section class="card c-sun" aria-label="Luz del día">
+      <div class="sunrow"><span class="eyebrow">Sol</span><output id="sunclock">06:12 · Amanecer</output></div>
+      <input id="sunrange" type="range" min="0" max="1000" value="0" aria-label="Hora del día, de amanecer a noche">
+      <div class="sunends"><span>Amanecer</span><span>Noche</span></div>
+    </section>
+    <section class="card c-list" aria-label="Route">
+      <span class="eyebrow" data-i18n="route"></span>
+      <ol id="slist"></ol>
+    </section>
+
+    <style>
+    .panel{padding:18px 20px 18px}
+    .st .eyebrow{margin:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .kind{background:var(--ink);color:#fff;padding:3px 8px 4px;border-radius:6px}
+    .panel h2{margin:9px 0 8px;font:italic 400 clamp(30px,3.4vw,36px)/1.08 var(--serif);letter-spacing:-.005em;text-wrap:balance}
+    .lead{margin:0 0 14px;color:var(--ink2)}
+    .flag{margin:0 0 14px;padding:8px 11px;border-radius:8px;background:rgba(217,64,31,.07);box-shadow:inset 0 0 0 1px rgba(217,64,31,.28);color:var(--red-ink);font:400 12px/1.45 var(--mono)}
+    .facts{margin:0 0 14px}
+    .facts div{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--rule)}
+    .facts dt{font:600 11px/1.6 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
+    .facts dd{margin:0}
+    .facts a{color:var(--red-ink);text-underline-offset:3px;overflow-wrap:anywhere}
+    .chip{display:inline-flex;align-items:center;gap:6px}
+    .chip [class^="devicon-"]{font-size:16px;line-height:1;color:var(--ink2)}
+    .ico{display:inline-block;width:15px;height:15px;flex:none;background:var(--ink2);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+    .ico-chart{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2' stroke='black' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E")}
+    .ico-cube{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12L3 7' stroke='black' stroke-width='2' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")}
+    .ico-plug{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")}
+    .ico-wave{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 12h4l3-8 4 16 3-8h6' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")}
+    .ico-doc{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8' stroke='black' stroke-width='2' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")}
+    .ico-cog{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2' stroke='black' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E")}
+    .ico-db{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 6c0-2 16-2 16 0v12c0 2-16 2-16 0zM4 12c0 2 16 2 16 0M4 6c0 2 16 2 16 0' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E")}
+    .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+    .lnk{display:inline-flex;align-items:center;gap:7px;padding:10px 16px 11px;border-radius:999px;background:var(--ink);color:#fff;font:600 13px/1 var(--sans);text-decoration:none}
+    .lnk:hover{background:#463229}
+    .bul{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:8px}
+    .bul li{position:relative;padding-left:18px}
+    .bul li::before{content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;border-left:2px solid var(--red);border-bottom:2px solid var(--red);transform:rotate(-45deg) translate(-1px,-1px)}
+    .group{margin:0 0 14px}
+    .group h3{margin:0 0 7px;font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
+    .chips{display:flex;flex-wrap:wrap;gap:6px}
+    .chip{padding:4px 9px 5px;border:1px solid transparent;border-radius:7px;background:var(--chip);font:400 12.5px/1.2 var(--mono)}
+    .chip.soon{background:none;border:1px dashed var(--ink3);color:var(--ink2)}
+    .nav{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:10px}
+    .nav button{appearance:none;border:0;border-radius:999px;padding:10px 16px 11px;font:600 13px/1 var(--sans)}
+    #prev{background:var(--chip);color:var(--ink)}
+    #prev:hover{background:var(--rule)}
+    #next{background:var(--ink);color:#fff}
+    #next:hover{background:#2a3345}
+    .st{animation:rise .35s ease both}
+    @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    @media (max-width:980px){.panel{padding:16px}.panel h2{font-size:30px}.facts div{grid-template-columns:1fr;gap:3px}}
+    </style>
+    <aside class="card panel" id="panel" aria-live="polite" aria-label="Detalle de la estación"></aside>
+  </div>
+  <div class="card profile">
+    <span class="eyebrow" data-i18n="profile"></span>
+    <div class="pf" id="pf"></div>
+  </div>
+</div>
+<style>
+/* v4: el mapa es el fondo y las tarjetas flotan al frente. El día pasa de amanecer a noche según dónde estés en la ruta. */
+body{background:var(--sky2,#d8d4cb)}
+body.d3,body.pg{overflow:hidden;height:100vh;min-height:0;padding:0;display:block}
+#sky{position:fixed;inset:0;overflow:hidden;background:linear-gradient(var(--sky1,#92c4ee),var(--sky2,#ecf4fb))}
+#stars{position:absolute;inset:0;opacity:var(--starop,0);background-image:radial-gradient(1.6px 1.6px at 8% 12%,#fff,transparent),radial-gradient(1.2px 1.2px at 17% 31%,#fff,transparent),radial-gradient(1.8px 1.8px at 26% 8%,#fff,transparent),radial-gradient(1.2px 1.2px at 34% 22%,#dfe8ff,transparent),radial-gradient(1.6px 1.6px at 43% 11%,#fff,transparent),radial-gradient(1.2px 1.2px at 52% 28%,#fff,transparent),radial-gradient(1.8px 1.8px at 61% 6%,#fff,transparent),radial-gradient(1.2px 1.2px at 69% 19%,#dfe8ff,transparent),radial-gradient(1.6px 1.6px at 77% 10%,#fff,transparent),radial-gradient(1.2px 1.2px at 84% 27%,#fff,transparent),radial-gradient(1.8px 1.8px at 91% 14%,#fff,transparent),radial-gradient(1.2px 1.2px at 96% 33%,#dfe8ff,transparent),radial-gradient(1.4px 1.4px at 13% 46%,#fff,transparent),radial-gradient(1.4px 1.4px at 38% 40%,#fff,transparent),radial-gradient(1.4px 1.4px at 73% 41%,#fff,transparent),radial-gradient(1.4px 1.4px at 88% 48%,#fff,transparent)}
+#sun{position:absolute;left:var(--sunx,31%);top:var(--suny,27%);width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--sunc,#ffd58a);box-shadow:0 0 60px 28px var(--sung,rgba(255,210,140,.5));opacity:var(--sunop,1)}
+#moon{position:absolute;left:var(--moonx,60%);top:var(--moony,20%);width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#f3f5fc;box-shadow:0 0 44px 16px rgba(190,205,255,.35),inset -10px -5px 0 rgba(140,152,190,.4);opacity:var(--moonop,0)}
+body.d3 #stage,body.pg #stage{position:fixed;inset:0;overflow:hidden}
+body.pg #world{position:absolute;left:50%;top:50%;width:1000px;transform:translate(-50%,-50%) scale(var(--fit,1))}
+body.d3 #world{width:1000px}
+body.d3 .sheet,body.pg .sheet{width:1000px;max-width:none;margin:0;padding:0;background:none;box-shadow:none;border-radius:0;zoom:1}
+body.d3 .layout,body.pg .layout{display:block}
+body .mapscroll{box-shadow:0 0 0 1px rgba(28,35,48,.22),0 36px 60px -34px rgba(8,14,28,.75)}
+body.d3 .cartouche,body.pg .cartouche{display:none}
+body.pg .compass{right:14px;top:auto;bottom:12px}
+#topo{filter:var(--tint,brightness(1))}
+
+/* tarjetas al frente */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+#hud .card{pointer-events:auto;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),0 0 0 1px rgba(28,35,48,.08),0 20px 44px -18px rgba(10,16,30,.6)}
+#hud .side{position:fixed;left:20px;top:20px;width:370px;display:flex;flex-direction:column;gap:12px;contain:none;transform:none;min-width:0}
+#hud .c-title,#hud .c-stats{transform:none}
+#hud .panel{position:fixed;right:20px;top:20px;bottom:76px;width:420px;flex:none;display:flex;flex-direction:column;padding:18px 20px;transform:none}
+#hud .profile{position:fixed;left:0;right:0;margin:0 auto;bottom:76px;width:min(600px,calc(100vw - 880px));height:150px;transform:none;padding:0}
+#hud .st{display:flex;flex-direction:column;flex:1;min-height:0}
+#hud .scr{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:6px;margin-right:-6px;scrollbar-width:thin;scrollbar-color:#c9ced8 transparent}
+#hud .panel h2{font-size:clamp(30px,3.4vw,36px)}
+#hud .facts div{grid-template-columns:92px 1fr;gap:12px}
+
+/* botones originales: píldoras */
+#hud .nav button{border-radius:999px}
+#hud .nav #next{padding:10px 16px 11px;color:#fff;background:var(--ink)}
+#hud .nav #next:hover{background:#2a3345}
+#hud .nav #prev{padding:10px 16px 11px}
+#advance{appearance:none;border:0;display:flex;align-items:center;gap:9px;height:42px;padding:0 18px 0 14px;border-radius:999px;color:#fff;text-align:left;font:600 13px/1.1 var(--sans);
+  background:var(--ink)}
+#advance:hover{background:#2a3345}
+#advance svg{width:22px;height:22px;flex:none}
+#advance span{display:block}
+#advance b{display:block;font-weight:600}
+#advance i{display:block;margin-top:3px;font:400 10.5px/1 var(--mono);font-style:normal;color:#c5ccd8;white-space:nowrap}
+#advance.back{padding:0 14px}
+#advance.back svg{transform:scaleX(-1)}
+
+
+@media (max-width:980px){
+  #hud .side{left:10px;right:10px;top:10px;width:auto}
+  #hud .c-title{display:none}
+  #hud .panel{left:10px;right:10px;top:auto;bottom:74px;width:auto;height:min(44vh,430px);padding:14px 16px}
+  body.d3 #world,body.pg #world{top:36%}
+}
+@media (max-width:700px){#toggle{display:none}#advance i,#retreat i{display:none}}
+</style>
+<style>
+/* v5: tarjetas en cuadrícula (no pueden encimarse), tarjeta de Sol y botón Atrás. La tarjeta del título queda oculta por ahora. */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:grid;gap:12px 20px;padding:20px 20px 76px;
+  grid-template-columns:minmax(240px,290px) minmax(0,1fr) minmax(380px,520px);
+  grid-template-rows:auto auto minmax(0,1fr) auto}
+#hud .side{display:contents;position:static;width:auto}
+#hud .c-title{display:none}
+#hud .c-stats{grid-column:1;grid-row:1}
+#hud .c-sun{grid-column:1;grid-row:2}
+#hud .panel{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;grid-column:3;grid-row:1 / -1;min-height:0;overflow:hidden}
+#hud .profile{position:relative;left:auto;right:auto;bottom:auto;margin:0;width:min(620px,100%);height:150px;grid-column:2;grid-row:4;justify-self:center;align-self:end}
+.c-sun{padding:12px 18px 13px}
+.c-sun .sunrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.c-sun output{font:400 11.5px/1 var(--mono);color:var(--ink2);font-variant-numeric:tabular-nums}
+#sunrange{-webkit-appearance:none;appearance:none;display:block;width:100%;height:8px;margin:13px 0 9px;border-radius:999px;border:0;padding:0;cursor:pointer;outline:none;
+  background:linear-gradient(90deg,#f3a25b 0%,#f6d98b 16%,#fdf6dc 42%,#f6d98b 66%,#ee7e4a 82%,#3b4a78 92%,#1f2847 100%);box-shadow:inset 0 0 0 1px rgba(28,35,48,.14)}
+#sunrange::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-shadow:inset 0 0 0 4px var(--th,#fdf6dc),0 2px 6px rgba(28,35,48,.35)}
+#sunrange::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-shadow:inset 0 0 0 4px var(--th,#fdf6dc),0 2px 6px rgba(28,35,48,.35)}
+#sunrange:focus-visible{outline:2px solid var(--ink);outline-offset:6px}
+.sunends{display:flex;justify-content:space-between;font:400 10.5px/1 var(--mono);color:var(--ink3)}
+#retreat{appearance:none;border:0;display:flex;align-items:center;gap:9px;height:42px;padding:0 16px 0 12px;border-radius:999px;color:var(--ink);text-align:left;font:600 13px/1.1 var(--sans);background:var(--chip)}
+#retreat:hover:not(:disabled){background:var(--rule)}
+#retreat:disabled{opacity:.45;cursor:default}
+#retreat svg{width:22px;height:22px;flex:none}
+#retreat span{display:block}
+#retreat b{display:block;font-weight:600}
+#retreat i{display:block;margin-top:3px;font:400 10.5px/1 var(--mono);font-style:normal;color:var(--ink3);white-space:nowrap}
+/* por ahora: tarjeta de Sol oculta (la luz sigue a la ruta), un solo botón de vista y la pista abajo, tenue */
+#hud .c-sun,#hud .c-stats{display:none}
+/* etiquetas por tema, siempre visibles; las estaciones ya pasadas quedan atenuadas y borrosas, sin desaparecer */
+body.d3 .tag{padding:2px 8px 3px;gap:6px}
+body.d3 .tag b{font-size:14px}
+body.d3 .tag i{font-size:10px}
+.pin.passed .tag{opacity:.5;filter:blur(.9px)}
+.pin.passed:hover .tag{opacity:1;filter:none}
+/* paleta Dark Autumn: chocolate, castaño quemado, oliva, mostaza y crema */
+#hud .card{background:rgba(255,250,238,.92)}
+#bar{background:rgba(244,236,218,.94)}
+.tag,.pin:not(.unlocked){background:#fffaf0}
+#climber{fill:var(--ink)}
+.compass svg path:first-child{fill:var(--ink)}
+.compass svg path:last-child{stroke:var(--ink)}
+#pfg stop{stop-color:var(--red)}
+.pf svg path:last-of-type{stroke:var(--red)}
+.pf svg line{stroke:#d9cdb4}
+body .mapscroll{box-shadow:0 0 0 1px rgba(58,36,22,.3),0 36px 60px -34px rgba(30,14,6,.8)}
+#advance:hover,#hud .nav #next:hover{background:#463229}
+#advance i{color:#e3d5b8}
+#hud .scr{scrollbar-color:#cdbb9c transparent}
+#advance,#advance.back{padding:0 18px}
+/* ruta original: una línea por capa, debajo de los números (la línea proyectada encima de todo queda apagada) */
+.rpw,#routefx{display:none!important}
+#route,#route-done,.bg .rt path:nth-child(2),.bg .rt path:nth-child(3){stroke:var(--red)}
+#toggle{display:none}
+#hint{position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:19;font:400 10.5px/1.2 var(--mono);color:#fff;mix-blend-mode:difference;opacity:.5;pointer-events:none;white-space:nowrap}
+@media (max-width:1200px) and (min-width:701px){body.d3 #hint{display:block}}
+@media (max-width:700px){#hint{display:none!important}}
+
+@media (max-width:980px){
+  #hud{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:10px 10px 74px}
+  #hud .c-stats{grid-column:1;grid-row:1}
+  #hud .c-sun{grid-column:1;grid-row:2}
+  #hud .panel{grid-column:1;grid-row:3;align-self:end;height:min(44vh,430px);max-height:100%;padding:14px 16px}
+}
+@media (max-width:980px) and (max-height:640px){#hud .stat-foot,#hud .ticks,.sunends{display:none}#sunrange{margin-bottom:2px}}
+</style>
+<style>
+/* v6: lista de estaciones, logros, idioma EN / FR y panel más ancho y centrado */
+#hud .c-list{grid-column:1;grid-row:1 / 4;align-self:start;width:100%;max-height:100%;overflow:auto;padding:14px 8px 10px;scrollbar-width:thin;scrollbar-color:#cdbb9c transparent}
+.c-list .eyebrow{display:block;margin:0 10px 8px}
+#slist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#slist li{display:none}
+#slist li.rev{display:block;animation:slin .45s ease both}
+@keyframes slin{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+#slist button{appearance:none;border:0;background:none;width:100%;display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:9px;padding:7px 10px 7px 8px;border-radius:9px;text-align:left;font:500 13.5px/1.25 var(--sans);color:var(--ink);cursor:pointer;transition:opacity .3s,filter .3s,background .2s}
+#slist button:hover{background:var(--chip)}
+#slist .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font:600 11px/1 var(--sans)}
+#slist small{font:400 10.5px/1 var(--mono);color:var(--ink3);white-space:nowrap}
+#slist li.passed button{opacity:.5;filter:blur(.7px)}
+#slist li.passed button:hover{opacity:1;filter:none}
+#slist li.cur button{background:var(--ink);color:#fff}
+#slist li.cur small{color:#e3d5b8}
+#slist li.cur .n{background:#fff;color:var(--ink)}
+#hud .st .eyebrow{justify-content:center}
+#hud .st h2,#hud .st .lead{text-align:center}
+.wins{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.wins li{background:var(--chip);border-radius:10px;padding:11px 12px 12px;text-align:center}
+.wins b{display:block;font:italic 400 30px/1 var(--serif);color:var(--red-ink)}
+.wins span{display:block;margin-top:6px;font:400 11.5px/1.3 var(--mono);color:var(--ink2)}
+.value{margin:0 0 16px;padding:10px 12px 11px;border-radius:10px;background:rgba(181,80,28,.08);box-shadow:inset 3px 0 0 var(--red);font-size:13px}
+.value em{display:block;margin-bottom:4px;font:600 10.5px/1.2 var(--sans);font-style:normal;letter-spacing:.09em;text-transform:uppercase;color:var(--red-ink)}
+.chip.core{background:var(--ink);color:#fff}
+.chip.core [class^="devicon-"]{color:#fff}
+.chip.core .ico{background:#fff}
+.items{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.items li{padding:10px 12px 11px;border-radius:10px;background:var(--chip)}
+.items .ih{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.items b{font-weight:600}
+.items small{font:400 11px/1 var(--mono);color:var(--ink3);white-space:nowrap}
+.items p{margin:4px 0 6px;color:var(--ink2);font-size:13px}
+.items .chips{margin:6px 0 2px}
+.items .chip{background:var(--card)}
+.il{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:7px}
+.il a{font:600 12.5px/1.3 var(--sans);color:var(--red-ink);text-underline-offset:3px}
+#lang{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;display:flex;padding:3px;border-radius:999px;background:rgba(244,236,218,.94);box-shadow:0 0 0 1px rgba(28,35,48,.1),0 8px 18px -10px rgba(28,35,48,.5)}
+#lang button{appearance:none;border:0;background:none;padding:8px 13px 9px;border-radius:999px;font:600 12px/1 var(--sans);color:var(--ink2);cursor:pointer}
+#lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+@media (max-width:1100px) and (min-width:981px){#hud{grid-template-columns:minmax(210px,240px) minmax(0,1fr) minmax(340px,400px)}}
+@media (max-width:980px){#hud .c-list{display:none}}
+</style>
+<style>
+/* v7: lista (un bloque por estación), perfil de altitud y panel hacen juego, al frente de la montaña (que queda como fondo estático) */
+#hud{grid-template-columns:minmax(270px,330px) minmax(0,1fr) minmax(380px,520px)}
+#hud .c-list{grid-column:1;grid-row:1 / 4;align-self:end;justify-self:stretch;width:auto;max-height:100%;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:2px 2px 8px;margin:-2px -2px 0;overflow:hidden auto;pointer-events:none;scrollbar-width:none}
+#hud .c-list::-webkit-scrollbar{display:none}
+#hud .c-list .eyebrow{display:none}
+#slist{gap:6px}
+#slist button{pointer-events:auto;background:rgba(255,250,238,.92);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);border-radius:12px;padding:8px 12px 8px 10px;font-size:13px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),0 0 0 1px rgba(28,35,48,.08),0 14px 30px -16px rgba(10,16,30,.6)}
+#slist button:hover{background:#fff}
+#slist li.cur button{background:var(--ink);color:#fff}
+#hud .profile{grid-column:1;grid-row:4;width:auto;height:150px;justify-self:stretch;align-self:end;margin:0}
+.profile .eyebrow{left:14px}
+.pf{left:50px;right:16px}
+.pf-y{left:-46px}
+.pd{width:16px;height:16px;font-size:9px}
+.pd::after{inset:-4px}
+@media (max-width:1100px) and (min-width:981px){#hud{grid-template-columns:minmax(230px,260px) minmax(0,1fr) minmax(340px,400px)}}
+@media (max-width:980px){#hud .profile,#hud .c-list{display:none}}
+</style>
+<style>
+/* v8: la barra de botones queda abajo a la izquierda, debajo del perfil de altitud (en pantallas angostas vuelve al centro) */
+@media (min-width:981px){
+  #bar{left:20px;bottom:14px;transform:none;gap:8px;padding:6px}
+  #retreat i,#advance i{display:none}
+  #retreat,#advance{padding-right:18px}
+  #viewbtn{min-width:0;padding:10px 16px 11px}
+}
+</style>
+<style>
+/* v9: el panel de información va en medio y la montaña queda a la derecha */
+@media (min-width:981px){
+  #hud{grid-template-columns:minmax(270px,330px) minmax(380px,520px) minmax(0,1fr)}
+  #hud .panel{grid-column:2}
+}
+@media (min-width:981px) and (max-width:1100px){
+  #hud{grid-template-columns:minmax(230px,260px) minmax(340px,400px) minmax(0,1fr)}
+}
+@media (max-width:980px){
+  #hud{grid-template-columns:minmax(0,1fr)}
+  #hud .panel{grid-column:1}
+}
+</style>
+<style>
+/* v10: de izquierda a derecha, montaña al fondo, panel de información, y una columna con botones arriba, perfil de altitud y paradas abajo */
+@media (min-width:981px){
+  #hud{padding:20px;grid-template-columns:minmax(0,1fr) minmax(380px,520px) minmax(270px,330px)}
+  #hud .panel{grid-column:2}
+  #hud .profile{grid-column:3;grid-row:1;margin:62px 0 0;align-self:start;justify-self:stretch}
+  #hud .c-list{grid-column:3;grid-row:2 / 5;align-self:start}
+  #bar{left:auto;right:20px;top:20px;bottom:auto;transform:none}
+}
+@media (min-width:981px) and (max-width:1100px){
+  #hud{grid-template-columns:minmax(0,1fr) minmax(340px,400px) minmax(230px,260px)}
+}
+</style>
+<style>
+/* v11: de izquierda a derecha: panel de información, columna (botones, perfil de altitud, paradas) y la montaña a la derecha */
+@media (min-width:981px){
+  #hud{grid-template-columns:minmax(380px,520px) minmax(270px,330px) minmax(0,1fr)}
+  #hud .panel{grid-column:1}
+  #hud .profile,#hud .c-list{grid-column:2}
+  #bar{left:560px;right:auto}
+}
+@media (min-width:981px) and (max-width:1100px){
+  #hud{grid-template-columns:minmax(340px,400px) minmax(230px,260px) minmax(0,1fr)}
+  #bar{left:440px}
+}
+</style>
+<style>
+/* v12: columna de perfil, paradas y botones más compacta; el idioma en la esquina superior derecha */
+#lang{top:12px;left:auto;right:12px;transform:none}
+@media (min-width:981px){
+  #hud{grid-template-columns:minmax(380px,520px) minmax(210px,250px) minmax(0,1fr)}
+  #hud .profile{height:112px}
+  .profile .eyebrow{left:12px;top:10px;font-size:10px}
+  .pf{top:32px;bottom:22px;left:44px;right:12px}
+  .pf-y{left:-40px;font-size:9px}
+  .pf-x{font-size:8.5px;top:calc(100% + 6px)}
+  .pd{width:13px;height:13px;font-size:8px}
+  #slist{gap:4px}
+  #slist button{grid-template-columns:19px 1fr;gap:7px;padding:5px 9px 5px 7px;font-size:12px;border-radius:10px}
+  #slist .n{width:18px;height:18px;font-size:10px}
+  #slist small{display:none}
+  #bar{gap:5px;padding:4px}
+  #bar #retreat,#bar #advance,#bar #viewbtn{height:34px;font-size:12px}
+  #bar #retreat{padding:0 12px 0 8px;gap:6px}
+  #bar #retreat svg{width:18px;height:18px}
+  #bar #advance,#bar #advance.back{padding:0 14px}
+  #bar #viewbtn{padding:0 12px;min-width:0}
+}
+@media (min-width:981px) and (max-width:1100px){
+  #hud{grid-template-columns:minmax(340px,400px) minmax(200px,230px) minmax(0,1fr)}
+}
+</style>
+<div id="lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="fr" aria-pressed="false">FR</button></div>
+<div id="bar"><button id="retreat" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span><b id="retlabel">Back</b><i id="retnext"></i></span></button><button id="advance" type="button" aria-label="Next station"><span><b id="advlabel">Next</b><i id="advnext"></i></span></button><button id="viewbtn" type="button">Plan view</button><button id="toggle" type="button">Separar las capas</button></div><span id="hint" data-i18n="hint"></span>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ========================================================================
+     CONTENIDO DEL CV  (edita aquí). Todo el texto va en inglés y francés: L('English', 'Français').
+     side: 'r' o 'l' = a qué lado del pin se escribe su nombre en el mapa.
+     f: posición a lo largo de la ruta (0 a 1). elev: altitud de la estación (sube con cada una).
+     ====================================================================== */
+  /* ---- idioma: inglés por defecto (francés si el navegador está en francés); el botón EN / FR lo cambia ---- */
+  let lang = 'en';
+  try { const sv = localStorage.getItem('lang'); lang = sv === 'fr' || sv === 'en' ? sv : (/^fr/i.test(navigator.language || '') ? 'fr' : 'en'); } catch (e) {}
+  const L = (en, fr) => ({ en, fr });
+  const T = v => v == null ? '' : typeof v === 'string' ? v : (v[lang] || v.en || '');
+  const UI = {
+    back: L('Back', 'Retour'), next: L('Next', 'Suivant'), restart: L('Start over', 'Recommencer'), start: L('Start', 'Départ'), summit: L('Summit', 'Sommet'),
+    plan: L('Plan view', 'Vue plan'), view3d: L('3D view', 'Vue 3D'),
+    hint: L('Drag to rotate · scroll to separate the layers · click a station', 'Glissez pour tourner · molette pour séparer les couches · cliquez sur une station'),
+    route: L('The route', 'Le parcours'), profile: L('Route elevation profile', 'Profil d’altitude du parcours'),
+    value: L('Why it matters for data science', 'Pourquoi c’est utile en science des données'),
+    soon: L('More projects are coming soon.', 'D’autres projets arrivent bientôt.')
+  };
+  const LIVE = L('Live demo', 'Démo en ligne'), CODE = L('Code', 'Code'), FRONT = L('Frontend code', 'Code frontend'), BACK = L('Backend code', 'Code backend');
+  const STATIONS = (() => {
+  const GH = 'https://github.com/itsluismario/';
+  return [
+    { f: .02, elev: 5364, side: 'r', kind: L('Profile', 'Profil'), short: L('Profile', 'Profil'),
+      title: 'Luis Mario Campos',
+      summary: L('If I had to describe myself in one word, it would be Driven.', 'Si je devais me décrire en un mot, ce serait Déterminé.'),
+      note: L('Want the longer story — how I got here, why data science, and what I do outside of it?', 'Envie d’en savoir plus : comment j’en suis arrivé, pourquoi la science des données, et ce que je fais en dehors ?'),
+      wins: [['15', L('documented coding pipelines at Harvard Medical School', 'pipelines de code documentés à Harvard Medical School')],
+             ['20%', L('lower build cost for a 3D-printed medical device', 'de coût en moins pour un dispositif médical imprimé en 3D')],
+             ['1', L('co-authored research article', 'article de recherche cosigné')],
+             ['100/120', L('TOEFL iBT score', 'score au TOEFL iBT')]],
+      value: L('Research-grade data work (MEG/EEG/MRI), full-stack and cloud engineering, and results with numbers behind them.', 'Du travail de données de niveau recherche (MEG/EEG/IRM), de l’ingénierie full-stack et cloud, et des résultats chiffrés.'),
+      bullets: L(['I’m currently part of a Master of Data Science program, where I was selected for the Master of Data Science Scholarship — awarded to a student who has demonstrated academic and leadership achievement.',
+                  'Before starting the program, I built Coftalmo, software for ophthalmologists in Mexico that doctors still use today. I also did research at Harvard Medical School, with FNNDSC and ShinLab.'],
+                 ['Je fais actuellement partie du programme de maîtrise en science des données, où j’ai été sélectionné pour la bourse de la maîtrise en science des données, décernée à un étudiant ayant démontré une réussite scolaire et un leadership.',
+                  'Avant de commencer le programme, j’ai créé Coftalmo, un logiciel pour ophtalmologues au Mexique que les médecins utilisent encore aujourd’hui. J’ai aussi fait de la recherche à Harvard Medical School, avec le FNNDSC et ShinLab.']),
+      links: [['GitHub', 'https://www.github.com/itsluismario'], ['LinkedIn', 'https://www.linkedin.com/in/itsluismario/']] },
+
+    { f: .05, elev: 5430, side: 'r', kind: L('About', 'À propos'), short: L('About me', 'À propos de moi'),
+      title: L('About me', 'À propos de moi'),
+      summary: L('How I got here, why data science, and what I do outside of it.', 'Comment j’en suis arrivé, pourquoi la science des données, et ce que je fais en dehors.'),
+      sections: [
+        [L('Background', 'Parcours'), L('I studied mechatronics engineering, though that wasn’t where I started. I spent three years studying civil engineering before deciding to change my major. Along the way, I had the opportunity to do an exchange abroad in Seoul, South Korea, at Yonsei University. If you’ve seen Parasite, you’ve seen where I studied.', 'J’ai étudié le génie mécatronique, même si ce n’est pas par là que j’ai commencé. J’ai passé trois ans en génie civil avant de changer de programme. En chemin, j’ai fait un échange à l’étranger, à Séoul, en Corée du Sud, à l’Université Yonsei. Si vous avez vu Parasite, vous avez vu l’endroit où j’ai étudié.')],
+        [L('Why data science', 'Pourquoi la science des données'), L('I chose data science because my goal is to work as a data scientist in places where it’s hard to turn data into insight — and to help the people I work with make smarter decisions.', 'J’ai choisi la science des données parce que mon objectif est de travailler comme scientifique des données là où il est difficile de transformer les données en connaissances, et d’aider les personnes avec qui je travaille à prendre de meilleures décisions.')],
+        [L('Outside of data science', 'En dehors de la science des données'), L('Outside of data science, I cook with friends, and I’m learning French — my goal is to speak it fluently by 2027. I love watching movies in French, and once I get there, Chinese is next. I also enjoy playing and watching tennis and golf.', 'En dehors de la science des données, je cuisine avec des amis et j’apprends le français : mon objectif est de le parler couramment d’ici 2027. J’adore regarder des films en français, et une fois rendu là, le chinois est le prochain. J’aime aussi jouer au tennis et au golf, et les regarder.')]
+      ] },
+
+    { f: .09, elev: 5500, side: 'r', kind: L('Education', 'Formation'), short: L('Education', 'Formation'),
+      title: 'UBC · Master in Data Science',
+      summary: L('Vancouver, Canada · Aug 2026 – Jun 2027', 'Vancouver, Canada · août 2026 – juin 2027'),
+      wins: [['3.6/4.0', L('GPA in B.S. Mechatronics Engineering', 'moyenne en génie mécatronique')],
+             ['MDS', L('Entrance Scholarship for Academic & Leadership Excellence', 'Bourse d’entrée pour l’excellence scolaire et le leadership')]],
+      value: L('Leadership recognized with a scholarship, on top of a solid engineering base for quantitative work.', 'Un leadership reconnu par une bourse, sur une solide base d’ingénierie pour le travail quantitatif.'),
+      facts: [[L('Cohort', 'Cohorte'), L('Cohort representative for international students: I bring their feedback to the program and support community initiatives.', 'Représentant de cohorte des étudiants internationaux : je transmets leurs commentaires au programme et soutiens des initiatives communautaires.')],
+              [L('Before', 'Avant'), L('B.S. Mechatronics Engineering, Instituto Tecnológico y de Estudios Superiores de Monterrey, Querétaro, Mexico · Aug 2015 – Dec 2022', 'B.Sc. en génie mécatronique, Instituto Tecnológico y de Estudios Superiores de Monterrey, Querétaro, Mexique · août 2015 – déc. 2022')]] },
+
+    { f: .16, elev: 5700, side: 'r', kind: L('Projects', 'Projets'), short: L('MDS projects', 'Projets MDS'), soon: true,
+      title: L('Master in Data Science projects', 'Projets de la maîtrise en science des données'),
+      summary: L('Course and capstone projects from the program will be added here, each with its own link.', 'Les projets de cours et le projet de synthèse du programme seront ajoutés ici, chacun avec son lien.') },
+
+    { f: .20, elev: 5800, side: 'r', kind: L('Blog', 'Blogue'), short: L('Blog', 'Blogue'),
+      title: L('Data analysis blog', 'Blogue d’analyse de données'),
+      summary: L('Short analyses in Python and R from the Master of Data Science, plus a personal post.', 'De courtes analyses en Python et en R issues de la maîtrise en science des données, et un article personnel.'),
+      value: L('Reproducible analyses: the Python and R environments are pinned (uv, renv), so anyone can rebuild them.', 'Des analyses reproductibles : les environnements Python et R sont figés (uv, renv), pour que chacun puisse les reconstruire.'),
+      items: [
+        { name: 'Do heavier penguins have longer flippers?', meta: L('Sep 24, 2026', '24 sept. 2026'), desc: L('Asks whether penguins with longer flippers also tend to weigh more, and whether that holds within each species.', 'Les manchots aux nageoires plus longues pèsent-ils plus, et est-ce vrai au sein de chaque espèce ?'), tech: ['R', L('Data analysis', 'Analyse de données')], links: [[L('Read the post', 'Lire l’article'), 'https://itsluismario.github.io/posts/penguin-flippers/index.html']] },
+        { name: 'How does penguin body mass vary by species?', meta: L('Sep 24, 2026', '24 sept. 2026'), desc: L('Compares body mass among Adelie, Chinstrap and Gentoo penguins.', 'Compare la masse corporelle des manchots Adélie, à jugulaire et papou.'), tech: ['Python', L('Data analysis', 'Analyse de données')], links: [[L('Read the post', 'Lire l’article'), 'https://itsluismario.github.io/posts/penguin-body-mass/index.html']] },
+        { name: 'How do monthly contributions affect long-term savings?', meta: L('Sep 24, 2026', '24 sept. 2026'), desc: L('Simulates the balance after 10 years for monthly contributions of $100, $250 and $500.', 'Simule le solde après 10 ans pour des cotisations mensuelles de 100 $, 250 $ et 500 $.'), tech: ['Python', 'R', L('Simulation', 'Simulation')], links: [[L('Read the post', 'Lire l’article'), 'https://itsluismario.github.io/posts/savings-simulation/index.html']] },
+        { name: 'First Weeks as a Data Scientist', meta: L('Sep 13, 2026', '13 sept. 2026'), desc: L('A personal post about starting the program, with my goals of learning and making friends.', 'Un article personnel sur le début du programme, avec mes objectifs : apprendre et me faire des amis.'), tech: [L('Personal', 'Personnel'), 'MDS'], links: [[L('Read the post', 'Lire l’article'), 'https://itsluismario.github.io/posts/first-weeks/index.html']] }
+      ],
+      links: [[L('All posts', 'Tous les articles'), 'https://itsluismario.github.io/blog.html']] },
+
+    { f: .23, elev: 5850, side: 'r', kind: L('Skills', 'Compétences'), short: L('Skills', 'Compétences'),
+      title: L('Technical skills', 'Compétences techniques'),
+      summary: L('Data analysis first, backed by software and cloud engineering.', 'L’analyse de données d’abord, appuyée par le génie logiciel et le cloud.'),
+      value: L('Python, pandas and SQL for analysis, Power BI to communicate, AWS and Git to take work into production.', 'Python, pandas et SQL pour l’analyse, Power BI pour communiquer, AWS et Git pour mettre le travail en production.'),
+      groups: [[L('Data science', 'Science des données'), ['Python', 'Pandas', 'NumPy', 'Matplotlib', 'SQL', 'Power BI', 'Excel', 'MATLAB (Simulink)'], 'core'],
+               [L('Software', 'Logiciel'), ['TypeScript', 'JavaScript', 'C++', 'Bash', 'HTML', 'CSS']],
+               [L('Web & cloud', 'Web et cloud'), ['React', 'Next.js', 'Node.js', 'Express', 'Angular', 'Django', 'Tailwind', 'REST APIs', 'AWS', 'Nginx']],
+               [L('Databases', 'Bases de données'), ['PostgreSQL', 'MongoDB']],
+               [L('Tools', 'Outils'), ['Git', 'Linux', 'LabVIEW', 'AutoCAD', 'SolidWorks', 'MS Office']],
+               [L('Personal skills', 'Compétences personnelles'), [L('Technical documentation and reporting', 'Documentation technique et rapports'), L('Customer feedback integration', 'Intégration des commentaires des clients'), L('Budget and timeline management', 'Gestion du budget et des échéanciers')]]] },
+
+    { f: .30, elev: 6065, side: 'r', kind: L('Research', 'Recherche'), short: 'Harvard · FNNDSC',
+      title: 'Harvard Medical School · FNNDSC',
+      summary: L('Research intern · Jan – Jul 2022 · pediatric neuroimaging, mentored by Dr. Banu Ahtam.', 'Stagiaire de recherche · janv. – juil. 2022 · neuroimagerie pédiatrique, sous la direction de la Dre Banu Ahtam.'),
+      wins: [['15', L('detailed coding pipelines, developed and documented', 'pipelines de code détaillés, développés et documentés')],
+             ['3', L('data types handled: MEG, EEG and MRI', 'types de données traités : MEG, EEG et IRM')]],
+      value: L('Hands-on experience with high-dimensional biomedical signals and with automating the whole processing chain.', 'Expérience concrète des signaux biomédicaux à haute dimension et de l’automatisation de toute la chaîne de traitement.'),
+      bullets: L(['Acquired, preprocessed and analyzed MEG/EEG and MRI data from pediatric populations, and sharpened advanced analysis techniques through steady feedback from Dr. Banu Ahtam.',
+                  'Developed and documented 15 detailed coding pipelines in Python, MATLAB and Bash.',
+                  'Created automated data-processing workflows on Linux to handle complex file transformations across multiple software platforms.'],
+                 ['Acquisition, prétraitement et analyse de données MEG/EEG et IRM de populations pédiatriques, et perfectionnement des techniques d’analyse grâce aux commentaires réguliers de la Dre Banu Ahtam.',
+                  'Développement et documentation de 15 pipelines de code détaillés en Python, MATLAB et Bash.',
+                  'Création de flux de traitement automatisés sous Linux pour gérer des transformations de fichiers complexes entre plusieurs plateformes logicielles.']),
+      chips: ['Python', 'MATLAB', 'Bash', 'Linux'] },
+
+    { f: .37, elev: 6200, side: 'r', kind: L('Research', 'Recherche'), short: 'Harvard · Shin lab',
+      title: 'Harvard Medical School · Shin lab',
+      summary: L('Research intern · Aug – Dec 2021 · 3D-printed medical device, with Dr. Su Ryon Shin.', 'Stagiaire de recherche · août – déc. 2021 · dispositif médical imprimé en 3D, avec le Dr Su Ryon Shin.'),
+      wins: [['20%', L('cost reduction in building the device', 'de réduction du coût de fabrication du dispositif')],
+             ['1', L('co-authored research article', 'article de recherche cosigné')]],
+      value: L('Turned an engineering problem into a measured result (20%) and a published article.', 'A transformé un problème d’ingénierie en résultat mesuré (20 %) et en article publié.'),
+      bullets: L(['Built the front end of a 3D-printing system with MATLAB and Python, designed to be user-friendly and cost-saving.',
+                  'Worked with Dr. Su Ryon Shin to cut the cost of building the device by 20%.',
+                  'Designed, printed and tested CAD models to find the optimal design for the medical device.'],
+                 ['Création de l’interface d’un système d’impression 3D avec MATLAB et Python, conçue pour être conviviale et économique.',
+                  'Collaboration avec le Dr Su Ryon Shin pour réduire de 20 % le coût de fabrication du dispositif.',
+                  'Conception, impression et essai de modèles CAO pour trouver le design optimal du dispositif médical.']),
+      chips: ['MATLAB', 'Python', 'CAD'],
+      links: [[L('Read the article', 'Lire l’article'), 'https://doi.org/10.1021/acssensors.3c02165']] },
+
+    { f: .44, elev: 6400, side: 'r', kind: L('Experience', 'Expérience'), short: 'Coftalmo',
+      title: L('Coftalmo · Co-founder & developer', 'Coftalmo · Cofondateur et développeur'),
+      summary: L('Oct 2023 – Dec 2025 · A cloud service connecting patients in remote areas with ophthalmologists.', 'Oct. 2023 – déc. 2025 · Un service infonuagique qui met en relation des patients de régions éloignées et des ophtalmologues.'),
+      value: L('Shows I can take work from a data model all the way to deployment and automated testing.', 'Montre que je peux mener un travail du modèle de données jusqu’au déploiement et aux tests automatisés.'),
+      bullets: L(['Built responsive web apps with Node, React and AWS (EC2, RDS, S3, Lambda), using CI/CD and TDD.',
+                  'Delivered scalable solutions with PostgreSQL, Git and SDLC practices.',
+                  'Implemented a CI/CD pipeline with GitHub Actions and automated unit tests with Jest (JavaScript).'],
+                 ['Création d’applications web adaptatives avec Node, React et AWS (EC2, RDS, S3, Lambda), avec CI/CD et TDD.',
+                  'Livraison de solutions évolutives avec PostgreSQL, Git et les pratiques du cycle de vie logiciel.',
+                  'Mise en place d’un pipeline CI/CD avec GitHub Actions et de tests unitaires automatisés avec Jest (JavaScript).']),
+      chips: ['TypeScript', 'Next.js', 'React', 'Node', 'PostgreSQL', 'SQL', 'AWS', 'CI/CD', 'Jest'],
+      links: [[L('Visit coftalmo.com', 'Visiter coftalmo.com'), 'https://coftalmo.com'], [L('Live site: cuidandotusojos.com', 'Site en ligne : cuidandotusojos.com'), 'https://cuidandotusojos.com']] },
+
+    { f: .51, elev: 6550, side: 'r', kind: L('Projects', 'Projets'), short: L('Projects', 'Projets'),
+      title: L('Software projects', 'Projets logiciels'),
+      summary: L('Live demos and source code for the apps I built while learning full-stack development.', 'Démos en ligne et code source des applications créées en apprenant le développement full-stack.'),
+      wins: [['13', L('projects with a live demo or source code', 'projets avec démo en ligne ou code source')]],
+      items: [
+        { name: 'Disney+ Clone', desc: L('Disney+-style app with an Angular frontend and a Node.js backend: authentication, content management and streaming.', 'Application de style Disney+ avec interface Angular et serveur Node.js : authentification, gestion de contenu et diffusion.'), tech: ['Angular', 'Node.js', 'Express', 'MongoDB', 'TypeScript', 'Tailwind'], links: [[LIVE, 'https://disneyplus-clone-frontend-angular.vercel.app'], [FRONT, GH + 'disneyplus-clone-frontend-angular'], [BACK, GH + 'disneyplus-clone-backend-node-express']] },
+        { name: 'Social Media Platform', desc: L('Full-stack MEAN app with authentication, post creation with image uploads and real-time interactions.', 'Application MEAN full-stack avec authentification, création de publications avec images et interactions en temps réel.'), tech: ['Angular', 'Node.js', 'Express', 'MongoDB', 'TypeScript', 'Tailwind'], links: [[FRONT, GH + 'MEAN-frontend'], [BACK, GH + 'MEAN-backend']] },
+        { name: 'API Rest with Express.js', desc: L('RESTful backend built with Express middleware, with error handling and data validation, deployed to production.', 'Serveur RESTful construit avec des intergiciels Express, gestion des erreurs et validation des données, déployé en production.'), tech: ['JavaScript', 'Node.js', 'Express'], links: [[LIVE, 'https://api-rest-with-express.vercel.app/api/'], [CODE, GH + 'API-Rest-with-Express']] },
+        { name: 'Shopi', desc: L('React single-page app with routing, a custom API integration and a Context-based store.', 'Application React à page unique avec routage, intégration d’une API personnalisée et magasin basé sur Context.'), tech: ['TypeScript', 'React', 'Tailwind'], links: [[LIVE, 'https://shopi-react-vite.netlify.app'], [CODE, GH + 'Shopi-with-react-vite-tailwind']] },
+        { name: 'Avo store', desc: L('Next.js store with dynamic routes, a custom API integration and a Context-based store.', 'Boutique Next.js avec routes dynamiques, intégration d’une API personnalisée et magasin basé sur Context.'), tech: ['TypeScript', 'Next.js'], links: [[LIVE, 'https://next-js-itsluismario.vercel.app/'], [CODE, GH + 'Avo-store-with-next-js']] },
+        { name: 'Portfolio', desc: L('Tool for creating fake portfolios through an API.', 'Outil de création de faux portfolios à l’aide d’une API.'), tech: ['JavaScript', 'CSS', 'HTML'], links: [[LIVE, 'https://js-portfolio-with-webpack.netlify.app'], [CODE, GH + 'js-portfolio-with-webpack']] },
+        { name: L('Registration and login', 'Inscription et connexion'), desc: L('Login, logout and registration built with Django.', 'Connexion, déconnexion et inscription avec Django.'), tech: ['Django', 'JavaScript'], links: [[CODE, GH + 'Login-logout-registration-with-django']] },
+        { name: 'To-do list', desc: L('To-do list app built with React.', 'Application de liste de tâches avec React.'), tech: ['React', 'JavaScript', 'CSS', 'HTML'], links: [[CODE, GH + 'To-do-list-with-react']] },
+        { name: 'E-commerce', desc: L('E-commerce app built with React and an API.', 'Application de commerce électronique avec React et une API.'), tech: ['React', 'JavaScript', 'CSS', 'HTML'], links: [[CODE, GH + 'E-commerce-with-react']] },
+        { name: 'Artezzanos', desc: L('E-commerce app built with Django.', 'Application de commerce électronique avec Django.'), tech: ['Django', 'JavaScript'], links: [[CODE, GH + 'artezzanos']] },
+        { name: 'AsyncLanding', desc: L('Landing page built with asynchronous functions.', 'Page d’accueil construite avec des fonctions asynchrones.'), tech: ['JavaScript', 'CSS', 'HTML'], links: [[LIVE, 'https://itsluismario.github.io/asyncLanding/'], [CODE, GH + 'asyncLanding/tree/main']] },
+        { name: 'Manipulating the DOM', desc: L('Course project on manipulating the DOM with JavaScript.', 'Projet de cours sur la manipulation du DOM avec JavaScript.'), tech: ['JavaScript', 'CSS', 'HTML'], links: [[CODE, GH + 'FrontendDeveloperWithJSCourse']] },
+        { name: 'Wikipedia', desc: L('Wikipedia-like online encyclopedia (CS50).', 'Encyclopédie en ligne de type Wikipédia (CS50).'), tech: ['Django', 'JavaScript'], links: [[CODE, GH + 'wiki-project-cs50']] }
+      ] },
+
+    { f: .58, elev: 6800, side: 'r', kind: L('Experience', 'Expérience'), short: 'CENAM',
+      title: L('CENAM · Embedded software', 'CENAM · Logiciel embarqué'),
+      summary: L('Embedded software intern · Aug – Dec 2022 · Centro Nacional de Metrología (Mexico), weighing system.', 'Stagiaire en logiciel embarqué · août – déc. 2022 · Centro Nacional de Metrología (Mexique), système de pesée.'),
+      wins: [[L('Real time', 'Temps réel'), L('sensor data acquisition and monitoring', 'acquisition et suivi des données de capteurs')]],
+      value: L('Experience collecting and monitoring sensor data as it is produced.', 'Expérience de la collecte et du suivi de données de capteurs au fil de leur production.'),
+      bullets: L(['Controlled a MAX232 microcontroller (Texas Instruments) with C++ and captured sensor data with LabVIEW, enabling real-time monitoring and data acquisition for the weighing system.',
+                  'Programmed and controlled stepper motors in C++ to automate the movement and positioning of aluminum gas cylinders.'],
+                 ['Commande d’un microcontrôleur MAX232 (Texas Instruments) en C++ et capture des données de capteurs avec LabVIEW, pour le suivi et l’acquisition en temps réel du système de pesée.',
+                  'Programmation et commande de moteurs pas à pas en C++ pour automatiser le déplacement et le positionnement de cylindres de gaz en aluminium.']),
+      chips: ['C++', 'LabVIEW', L('Stepper motors', 'Moteurs pas à pas')] },
+
+    { f: .65, elev: 7000, side: 'r', kind: L('Project', 'Projet'), short: L('Robotics', 'Robotique'),
+      title: L('Anthropomorphic robot control system', 'Système de commande d’un robot anthropomorphe'),
+      summary: L('Design and development · Aug – Dec 2022 · a robot with 3 degrees of freedom.', 'Conception et développement · août – déc. 2022 · un robot à 3 degrés de liberté.'),
+      wins: [['3 DOF', L('anthropomorphic robot, controlled from a custom interface', 'robot anthropomorphe, piloté depuis une interface sur mesure')]],
+      bullets: L(['Designed a MATLAB-based human-machine interface (HMI) and CAD models for the robot, with clear visualization of the arm and its electronic components.',
+                  'Wrote code to compute the end-effector position from 3 input angles, and added a knob in the HMI to select the working mode.',
+                  'Integrated the system with Arduino to send joint values to the robot for accurate, real-time movement.'],
+                 ['Conception d’une interface humain-machine (IHM) en MATLAB et de modèles CAO pour le robot, avec une visualisation claire du bras et de ses composants électroniques.',
+                  'Code pour calculer la position de l’effecteur à partir de 3 angles, et bouton dans l’IHM pour choisir le mode de travail.',
+                  'Intégration avec Arduino pour envoyer les valeurs des articulations au robot et obtenir un mouvement précis, en temps réel.']),
+      chips: ['MATLAB', 'CAD', 'Arduino'],
+      links: [[L('Code on GitHub', 'Code sur GitHub'), GH + 'Control-of-a-3DOF-anthropomorphic-robot/tree/main']] },
+
+    { f: .79, elev: 7500, side: 'r', kind: L('Leadership', 'Leadership'), short: 'Greenpeace',
+      title: L('Greenpeace · President in Michoacán', 'Greenpeace · Président au Michoacán'),
+      summary: L('Social service · Nov 2020 – Dec 2021', 'Service social · nov. 2020 – déc. 2021'),
+      wins: [[L('Law', 'Loi'), L('plastic-bag ban legalized in Michoacán, Mexico', 'interdiction des sacs de plastique légalisée au Michoacán, Mexique')]],
+      value: L('Leading volunteers and mobilizing people around a concrete, measurable goal.', 'Diriger des bénévoles et mobiliser les gens autour d’un objectif concret et mesurable.'),
+      bullets: L(['Organized activities and collected signatures aligned with Greenpeace’s goals and our volunteers.',
+                  'Together we achieved the legalization of the plastic-bag ban in Michoacán, Mexico.'],
+                 ['Organisation d’activités et collecte de signatures en phase avec les objectifs de Greenpeace et de nos bénévoles.',
+                  'Ensemble, nous avons obtenu la légalisation de l’interdiction des sacs de plastique au Michoacán, au Mexique.']) },
+
+    { f: .86, elev: 7920, side: 'l', kind: L('Certifications', 'Certifications'), short: L('Certifications', 'Certifications'),
+      title: L('Certifications', 'Certifications'),
+      summary: L('Cloud, JavaScript, Java and Python.', 'Cloud, JavaScript, Java et Python.'),
+      wins: [['4', L('certifications and courses completed', 'certifications et cours complétés')]],
+      items: [
+        { name: 'AWS Certified Cloud Practitioner', meta: L('Jul 2024', 'Juil. 2024'), desc: L('Fundamental understanding of IT services and their uses in the AWS Cloud; shows cloud fluency and foundational AWS knowledge.', 'Compréhension fondamentale des services TI et de leurs usages dans le cloud AWS ; démontre une aisance avec le cloud et des connaissances AWS de base.'), tech: ['AWS'], links: [[L('View badge', 'Voir le badge'), 'https://www.credly.com/badges/9d4460fe-061d-450f-87e8-2135aff42cf8/linked_in_profile']] },
+        { name: 'Full-Stack JavaScript Developer', meta: L('Platzi · Nov 2023', 'Platzi · nov. 2023'), tech: ['JavaScript'], links: [[L('View certificate', 'Voir le certificat'), 'https://platzi.com/p/itsluismario/ruta/100-javascript-full-stack/diploma/detalle/']] },
+        { name: 'Java Básico', meta: L('Platzi · Aug 2024', 'Platzi · août 2024'), tech: ['Java'], links: [[L('View certificate', 'Voir le certificat'), 'https://platzi.com/p/itsluismario/curso/1631-java-basico/diploma/detalle/']] },
+        { name: 'Crash Course on Python', meta: L('Aug 2020', 'Août 2020'), desc: L('Foundational Python: syntax, data structures, loops, functions and automated scripting for IT applications.', 'Les bases de Python : syntaxe, structures de données, boucles, fonctions et scripts automatisés pour les applications TI.'), tech: ['Python'] }
+      ] },
+
+    { f: .93, elev: 8400, side: 'r', kind: L('Languages', 'Langues'), short: L('Languages', 'Langues'),
+      title: L('Languages', 'Langues'),
+      summary: L('I work in English and Spanish, and I am building my French.', 'Je travaille en anglais et en espagnol, et je développe mon français.'),
+      wins: [['100/120', L('TOEFL iBT', 'TOEFL iBT')]],
+      facts: [[L('Spanish', 'Espagnol'), L('Native', 'Langue maternelle')], [L('English', 'Anglais'), 'C1 · TOEFL iBT 100/120'], [L('French', 'Français'), L('Limited proficiency', 'Compétence limitée')]] },
+
+    { f: 1, elev: 8849, side: 'l', kind: L('Contact', 'Contact'), short: L('Contact', 'Contact'),
+      title: L('The summit: let’s talk', 'Le sommet : parlons-en'),
+      summary: L('I finish the Master in Data Science in June 2027. Write to me about data, software or research.', 'Je termine la maîtrise en science des données en juin 2027. Écrivez-moi pour parler de données, de logiciel ou de recherche.'),
+      facts: [[L('Email', 'Courriel'), 'itsluismario@gmail.com', 'mailto:itsluismario@gmail.com'],
+              ['LinkedIn', 'linkedin.com/in/itsluismario', 'https://www.linkedin.com/in/itsluismario/'],
+              ['GitHub', 'github.com/itsluismario', 'https://www.github.com/itsluismario'],
+              [L('Website', 'Site web'), 'itsluismario.com', 'https://itsluismario.com/']] }
+  ]; })();
+  /* reparte las estaciones de forma pareja a lo largo de la ruta y la altitud, sin importar cuántas haya */
+  STATIONS.forEach((s, i, a) => { s.f = i === a.length - 1 ? 1 : .02 + .98 * i / (a.length - 1); s.elev = Math.round(5364 + (8849 - 5364) * i / (a.length - 1)); });
+
+  const PEAKS_UNUSED = [ // nombres y altitudes reales; la posición en el mapa es estilizada
+    { name: 'Lhotse', elev: 8516, x: 690, y: 330, label: [690, 346] },
+    { name: 'Nuptse', elev: 7861, x: 500, y: 336, label: [500, 352] },
+    { name: 'Changtse', elev: 7543, x: 520, y: 35, label: [520, 50] },
+    { name: 'Pumori', elev: 7161, x: 150, y: 150, label: [150, 166] }
+  ];
+
+  /* ========================================================================
+     RUTA
+     ====================================================================== */
+  const PEAKS = []; // solo queda el Everest, sin otras montañas con nombre
+  const W = 1000, H = 700;
+  const CONTROL = [[150,615],[185,555],[225,490],[262,425],[305,368],[365,318],[440,292],[505,285],[560,300],[610,270],[590,238],[555,200],[528,160],[500,115]];
+
+  function catmull(p0, p1, p2, p3, t) {
+    const t2 = t * t, t3 = t2 * t;
+    return [0, 1].map(k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3));
+  }
+  const route = []; // {x,y,s}
+  (function buildRoute() {
+    const c = CONTROL, n = c.length, per = 14;
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = c[Math.max(0, i - 1)], p1 = c[i], p2 = c[i + 1], p3 = c[Math.min(n - 1, i + 2)];
+      for (let k = 0; k < per; k++) { const q = catmull(p0, p1, p2, p3, k / per); route.push({ x: q[0], y: q[1], s: 0 }); }
+    }
+    route.push({ x: c[n - 1][0], y: c[n - 1][1], s: 0 });
+    let acc = 0;
+    for (let i = 1; i < route.length; i++) { acc += Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y); route[i].s = acc; }
+    route.forEach(p => { p.f = p.s / acc; });
+  })();
+  function pointAt(f) {
+    f = Math.max(0, Math.min(1, f));
+    let lo = 0, hi = route.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (route[m].f <= f) lo = m; else hi = m; }
+    const a = route[lo], b = route[hi], t = b.f === a.f ? 0 : (f - a.f) / (b.f - a.f);
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+
+  /* Altitud objetivo a lo largo de la ruta: interpolación monótona por las altitudes reales de los campamentos */
+  const knotsF = [0].concat(STATIONS.map(s => s.f));
+  const knotsE = [5250].concat(STATIONS.map(s => s.elev));
+  const hT = (function monotone(xs, ys) {
+    const n = xs.length, dx = [], m = [], c = [];
+    for (let i = 0; i < n - 1; i++) { dx[i] = xs[i + 1] - xs[i]; m[i] = (ys[i + 1] - ys[i]) / dx[i]; }
+    c[0] = m[0]; c[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) c[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+    return function (x) {
+      if (x <= xs[0]) return ys[0]; if (x >= xs[n - 1]) return ys[n - 1];
+      let i = 0; while (x > xs[i + 1]) i++;
+      const h = dx[i], t = (x - xs[i]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * c[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * c[i + 1];
+    };
+  })(knotsF, knotsE);
+
+  /* ========================================================================
+     TERRENO (estilizado, con la forma del macizo del Everest)
+     ====================================================================== */
+  const BASE = 4850, GW = 400, GH = 280, S = GW + 1;
+  const amp = { everest: 4000, lhotse: 3650, nuptse: 3000, changtse: 2700, pumori: 2300 };
+
+  function hash(ix, iy) { let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function vnoise(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function fbm(x, y) { let s = 0, a = .5, f = 1; for (let o = 0; o < 4; o++) { s += a * vnoise(x * f, y * f); a *= .5; f *= 2.03; } return s / .9375; }
+
+  function blob(x, y, cx, cy, A, sx, sy) { const dx = (x - cx) / sx, dy = (y - cy) / sy; return A * Math.exp(-(dx * dx + dy * dy) / 2); }
+  function ridge(x, y, ax, ay, bx, by, A0, A1, s) {
+    const dx = bx - ax, dy = by - ay;
+    let t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy); t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const ex = x - (ax + t * dx), ey = y - (ay + t * dy);
+    return (A0 + (A1 - A0) * t) * Math.exp(-(ex * ex + ey * ey) / (2 * s * s));
+  }
+  function rawHeight(x, y) {
+    const c = [
+      blob(x, y, 500, 115, amp.everest, 75, 70),
+      ridge(x, y, 500, 115, 585, 255, amp.everest * .83, 3050, 34),
+      ridge(x, y, 150, 615, 365, 318, 900, 1900, 70),
+      ridge(x, y, 365, 318, 560, 300, 1900, 2700, 60),
+      ridge(x, y, 560, 300, 585, 255, 2700, 3050, 45)
+    ];
+    let sum = 0; for (let i = 0; i < c.length; i++) sum += c[i] ** 5;
+    const Hh = Math.pow(sum, .2);
+    const n1 = fbm(x * .011 + 3.1, y * .011 + 7.7) * 2 - 1, n2 = fbm(x * .045 + 11.3, y * .045 + 2.9) * 2 - 1;
+    return BASE + Hh + n1 * (60 + .045 * Hh) + n2 * (14 + .012 * Hh);
+  }
+  // ajusta las amplitudes para que cada pico alcance su altitud real
+  (function calibrate() {
+    const targets = [['everest', 500, 115, 8849]];
+    for (let it = 0; it < 10; it++) targets.forEach(t => {
+      const v = rawHeight(t[1], t[2]);
+      amp[t[0]] *= Math.max(.7, Math.min(1.4, (t[3] - BASE) / (v - BASE)));
+    });
+  })();
+
+  const grid = new Float32Array(S * (GH + 1));
+  (function buildGrid() {
+    const poly = route.filter((_, i) => i % 2 === 0); if (poly[poly.length - 1] !== route[route.length - 1]) poly.push(route[route.length - 1]);
+    const sig = 11, inv2 = 1 / (2 * sig * sig);
+    for (let j = 0; j <= GH; j++) for (let i = 0; i <= GW; i++) {
+      const x = i * W / GW, y = j * H / GH;
+      let h = rawHeight(x, y);
+      let best = 1e9, bf = 0;
+      for (let k = 0; k < poly.length - 1; k++) {
+        const a = poly[k], b = poly[k + 1], dx = b.x - a.x, dy = b.y - a.y;
+        let t = ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy); t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = x - (a.x + t * dx), ey = y - (a.y + t * dy), d2 = ex * ex + ey * ey;
+        if (d2 < best) { best = d2; bf = a.f + (b.f - a.f) * t; }
+      }
+      const w = Math.exp(-best * inv2);
+      if (w > .002) h += w * (hT(bf) - h);
+      grid[j * S + i] = h;
+    }
+  })();
+
+  /* Curvas de nivel por marching squares, cada 100 m; índice cada 500 m */
+  const STEP = 100, LMIN = 4900, LMAX = 8800;
+  const levels = []; for (let L = LMIN; L <= LMAX; L += STEP) levels.push(L);
+  const segs = levels.map(() => []);
+  (function contours() {
+    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+      const a = grid[j * S + i], b = grid[j * S + i + 1], c = grid[(j + 1) * S + i + 1], d = grid[(j + 1) * S + i];
+      const mn = Math.min(a, b, c, d), mx = Math.max(a, b, c, d);
+      const k0 = Math.max(0, Math.ceil((mn - LMIN) / STEP)), k1 = Math.min(levels.length - 1, Math.floor((mx - LMIN) / STEP));
+      for (let k = k0; k <= k1; k++) {
+        const L = levels[k], idx = (a >= L ? 1 : 0) | (b >= L ? 2 : 0) | (c >= L ? 4 : 0) | (d >= L ? 8 : 0);
+        if (idx === 0 || idx === 15) continue;
+        const T = () => [i + (L - a) / (b - a), j], R = () => [i + 1, j + (L - b) / (c - b)], B = () => [i + (L - d) / (c - d), j + 1], Lf = () => [i, j + (L - a) / (d - a)];
+        const out = segs[k], add = (p, q) => out.push(p[0], p[1], q[0], q[1]);
+        switch (idx) {
+          case 1: case 14: add(Lf(), T()); break;
+          case 2: case 13: add(T(), R()); break;
+          case 3: case 12: add(Lf(), R()); break;
+          case 4: case 11: add(R(), B()); break;
+          case 6: case 9: add(T(), B()); break;
+          case 7: case 8: add(Lf(), B()); break;
+          case 5: if ((a + b + c + d) / 4 >= L) { add(T(), R()); add(Lf(), B()); } else { add(Lf(), T()); add(R(), B()); } break;
+          case 10: if ((a + b + c + d) / 4 >= L) { add(Lf(), T()); add(R(), B()); } else { add(T(), R()); add(Lf(), B()); } break;
+        }
+      }
+    }
+  })();
+
+  /* Color hipsométrico + relieve sombreado, a resolución de la malla */
+  const RAMP = [[4850,[112,104,58]],[5700,[150,126,66]],[6500,[178,130,74]],[7300,[206,162,102]],[8000,[228,202,152]],[8849,[246,236,210]]];
+  function colorAt(h) {
+    if (h <= RAMP[0][0]) return RAMP[0][1];
+    for (let i = 1; i < RAMP.length; i++) if (h <= RAMP[i][0]) {
+      const a = RAMP[i - 1], b = RAMP[i], t = (h - a[0]) / (b[0] - a[0]);
+      return [0, 1, 2].map(k => a[1][k] + (b[1][k] - a[1][k]) * t);
+    }
+    return RAMP[RAMP.length - 1][1];
+  }
+  const shadeGrid = new Float32Array(S * (GH + 1));
+  const shadeCanvas = document.createElement('canvas'); shadeCanvas.width = S; shadeCanvas.height = GH + 1;
+  (function paintShade() {
+    const ctx = shadeCanvas.getContext('2d'), img = ctx.createImageData(S, GH + 1), cell = (W / GW) * 20; // 1 unidad = 20 m
+    const lx = -.5, ly = -.5, lz = .707;
+    for (let j = 0; j <= GH; j++) for (let i = 0; i <= GW; i++) {
+      const i0 = Math.max(0, i - 1), i1 = Math.min(GW, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(GH, j + 1);
+      const dzdx = (grid[j * S + i1] - grid[j * S + i0]) / ((i1 - i0) * cell), dzdy = (grid[j1 * S + i] - grid[j0 * S + i]) / ((j1 - j0) * cell);
+      const nl = Math.hypot(dzdx, dzdy, 1), lam = (-dzdx * lx - dzdy * ly + lz) / nl / .707;
+      const sh = .6 + .4 * Math.max(0, Math.min(1.45, lam));
+      shadeGrid[j * S + i] = sh;
+      const col = colorAt(grid[j * S + i]), o = (j * S + i) * 4;
+      img.data[o] = Math.min(255, col[0] * sh); img.data[o + 1] = Math.min(255, col[1] * sh); img.data[o + 2] = Math.min(255, col[2] * Math.pow(sh, .75) + (sh < 1 ? 6 : 0)); img.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  })();
+
+  /* Pinta el mapa en el canvas */
+  const map = document.getElementById('map'), canvas = document.getElementById('topo');
+  function drawTopo() {
+    const cw = map.clientWidth, ch = map.clientHeight; if (!cw || !ch) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sx = cw / GW, sy = ch / GH;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(shadeCanvas, -.5 * sx, -.5 * sy, S * sx, (GH + 1) * sy);
+    // cuadrícula cada 100 unidades (2 km)
+    ctx.strokeStyle = 'rgba(58,36,22,.12)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let g = 100; g < W; g += 100) { ctx.moveTo(g / W * cw, 0); ctx.lineTo(g / W * cw, ch); }
+    for (let g = 100; g < H; g += 100) { ctx.moveTo(0, g / H * ch); ctx.lineTo(cw, g / H * ch); }
+    ctx.stroke();
+    // curvas de nivel
+    const labels = [];
+    levels.forEach((L, k) => {
+      const index = L % 500 === 0, s = segs[k]; if (!s.length) return;
+      ctx.beginPath();
+      for (let q = 0; q < s.length; q += 4) { ctx.moveTo(s[q] * sx, s[q + 1] * sy); ctx.lineTo(s[q + 2] * sx, s[q + 3] * sy); }
+      ctx.strokeStyle = index ? 'rgba(58,36,22,.62)' : 'rgba(58,36,22,.3)'; ctx.lineWidth = index ? 1.35 : .6; ctx.lineCap = 'round'; ctx.stroke();
+      if (index) labels.push([L, s]);
+    });
+    // etiquetas de curvas índice
+    if (cw > 520) {
+      ctx.font = '500 10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      labels.forEach(([L, s], n) => {
+        const tx = GW * (n % 2 ? .27 : .83), ty = GH * (.25 + .09 * (n % 5));
+        let best = 1e9, bq = -1;
+        for (let q = 0; q < s.length; q += 4) { const mx = (s[q] + s[q + 2]) / 2, my = (s[q + 1] + s[q + 3]) / 2, d = (mx - tx) ** 2 + (my - ty) ** 2; if (d < best) { best = d; bq = q; } }
+        if (bq < 0) return;
+        const mx = (s[bq] + s[bq + 2]) / 2 * sx, my = (s[bq + 1] + s[bq + 3]) / 2 * sy;
+        let ang = Math.atan2((s[bq + 3] - s[bq + 1]) * sy, (s[bq + 2] - s[bq]) * sx); if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+        ctx.save(); ctx.translate(mx, my); ctx.rotate(ang);
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(244,234,212,.92)'; ctx.strokeText(String(L), 0, 0);
+        ctx.fillStyle = '#3a2418'; ctx.fillText(String(L), 0, 0); ctx.restore();
+      });
+    }
+  }
+
+  /* ========================================================================
+     INTERFAZ
+     ====================================================================== */
+  const $ = id => document.getElementById(id);
+  const fmt = n => n.toLocaleString('en-US');
+  const unlocked = new Set([0]);
+  let current = 0, reached = STATIONS[0].f, climbF = STATIONS[0].f, anim = null;
+
+  // ruta en el SVG
+  const d = route.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('');
+  ['route-halo', 'route', 'route-done'].forEach(id => $(id).setAttribute('d', d));
+  const climber = $('climber');
+  function placeClimber(f) { const p = pointAt(f); climber.setAttribute('cx', p.x); climber.setAttribute('cy', p.y);
+    if (climb3) { climb3.style.setProperty('--x', (p.x / W * 100) + '%'); climb3.style.setProperty('--y', (p.y / H * 100) + '%'); climb3.style.setProperty('--k', kCont(hT(f)).toFixed(3)); }
+    applyDay(f); }
+  function setProgress(f) { rfDone = f; if (mode3) drawRouteFx(); $('route-done').setAttribute('stroke-dasharray', f.toFixed(4) + ' 1');
+    bandRoutes.forEach(r => { const dd = clamp((f - r.f0) / (r.f1 - r.f0), 0, 1); r.dn.style.visibility = dd < .002 ? 'hidden' : 'visible'; r.dn.setAttribute('stroke-dasharray', dd.toFixed(4) + ' 1'); }); }
+
+  // picos con nombre
+  $('peaks').innerHTML = PEAKS.map(p => `<div class="peak" style="left:${p.label[0] / W * 100}%;top:${(p.label[1] - 14) / H * 100}%">${p.name}<em>${fmt(p.elev)} m</em></div>`).join('');
+
+  // pins
+  const pinsEl = $('pins'), pinBtns = [];
+  STATIONS.forEach((s, i) => {
+    const p = pointAt(s.f); s.x = p.x; s.y = p.y;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pin ' + s.side; b.dataset.i = i;
+    b.style.setProperty('--x', (p.x / W * 100) + '%'); b.style.setProperty('--y', (p.y / H * 100) + '%');
+    b.title = T(s.short) + ' · ' + fmt(s.elev) + ' m';
+    b.innerHTML = `<span class="num">${i + 1}</span><span class="tag"><b>${T(s.short)}</b><i>${fmt(s.elev)} m</i></span>`;
+    b.addEventListener('click', () => goTo(i, true));
+    pinsEl.appendChild(b); pinBtns.push(b);
+  });
+
+  // perfil de altitud
+  (function buildProfile() {
+    const pf = $('pf'), lo = 5200, hi = 8900, N = 120;
+    let line = '', area = '';
+    for (let k = 0; k <= N; k++) { const f = k / N, x = f * 1000, y = (1 - (hT(f) - lo) / (hi - lo)) * 100; line += (k ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(2); }
+    area = line + 'L1000 100L0 100Z';
+    let html = `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9401f" stop-opacity=".22"/><stop offset="1" stop-color="#d9401f" stop-opacity=".02"/></linearGradient></defs>`;
+    [6000, 7000, 8000].forEach(v => { const y = (1 - (v - lo) / (hi - lo)) * 100; html += `<line x1="0" x2="1000" y1="${y}" y2="${y}" stroke="#d3d8e0" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 4"/>`; });
+    html += `<path d="${area}" fill="url(#pfg)"/><path d="${line}" fill="none" stroke="#d9401f" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+    [6000, 7000, 8000].forEach(v => { html += `<span class="pf-y" style="bottom:${(v - lo) / (hi - lo) * 100}%">${fmt(v)} m</span>`; });
+    [0, .25, .5, .75, 1].forEach(f => { html += `<span class="pf-x" data-k="${f === 0 ? 'start' : f === 1 ? 'summit' : ''}" style="left:${f * 100}%"></span>`; });
+    STATIONS.forEach((s, i) => { html += `<button type="button" class="pd" data-i="${i}" style="left:${s.f * 100}%;bottom:${(s.elev - lo) / (hi - lo) * 100}%" aria-label="${T(s.short)}, ${fmt(s.elev)} m" title="${T(s.short)} · ${fmt(s.elev)} m">${i + 1}</button>`; });
+    pf.innerHTML = html;
+    pf.querySelectorAll('.pd').forEach(b => b.addEventListener('click', () => goTo(+b.dataset.i, true)));
+  })();
+
+  // cabecera: altímetro
+  $('ticks').innerHTML = STATIONS.map(() => '<i></i>').join('');
+  function updateHeader() {
+    let top = 0; unlocked.forEach(i => { top = Math.max(top, STATIONS[i].elev); });
+    $('altval').innerHTML = fmt(top) + '<span>m</span>';
+    $('altcount').innerHTML = unlocked.size + '<span>/ ' + STATIONS.length + '</span>';
+    $('altleft').innerHTML = fmt(STATIONS[STATIONS.length - 1].elev - top) + '<span>m</span>';
+    const ticks = $('ticks').children; STATIONS.forEach((_, i) => ticks[i].classList.toggle('on', unlocked.has(i)));
+  }
+
+  // panel
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ICONS = {
+    'Python': 'devicon-python-plain', 'TypeScript': 'devicon-typescript-plain', 'JavaScript': 'devicon-javascript-plain', 'SQL': 'ico ico-db', 'C++': 'devicon-cplusplus-plain',
+    'Bash': 'devicon-bash-plain', 'MATLAB (Simulink)': 'devicon-matlab-plain', 'MATLAB': 'devicon-matlab-plain', 'HTML': 'devicon-html5-plain', 'CSS': 'devicon-css3-plain',
+    'Pandas': 'devicon-pandas-plain', 'NumPy': 'devicon-numpy-plain', 'Matplotlib': 'devicon-matplotlib-plain', 'Power BI': 'ico ico-chart', 'Excel': 'ico ico-chart',
+    'React': 'devicon-react-original', 'Next.js': 'devicon-nextjs-original', 'Node.js': 'devicon-nodejs-plain', 'Node': 'devicon-nodejs-plain', 'Express': 'devicon-express-original',
+    'Angular': 'devicon-angularjs-plain', 'Django': 'devicon-django-plain', 'Tailwind': 'devicon-tailwindcss-plain', 'REST APIs': 'ico ico-plug', 'AWS': 'devicon-amazonwebservices-original',
+    'Nginx': 'devicon-nginx-original', 'PostgreSQL': 'devicon-postgresql-plain', 'MongoDB': 'devicon-mongodb-plain', 'Git': 'devicon-git-plain', 'Linux': 'devicon-linux-plain',
+    'LabVIEW': 'ico ico-wave', 'AutoCAD': 'ico ico-cube', 'SolidWorks': 'ico ico-cube', 'CAD': 'ico ico-cube', 'MS Office': 'ico ico-doc', 'Jest': 'devicon-jest-plain',
+    'CI/CD': 'ico ico-cog', 'Motores a pasos': 'ico ico-cog', 'Linux ': 'devicon-linux-plain',
+    'AWS Certified Cloud Practitioner (jul 2024)': 'devicon-amazonwebservices-original', 'Full-Stack JavaScript Developer, Platzi (nov 2023)': 'devicon-javascript-plain',
+    'Java Básico, Platzi (ago 2024)': 'devicon-java-plain', 'Crash Course on Python (ago 2020)': 'devicon-python-plain'
+  };
+  const iconFor = n => ICONS[n] ? `<i class="${ICONS[n]}" aria-hidden="true"></i>` : '';
+  Object.assign(ICONS, { 'R': 'devicon-r-original', 'Java': 'devicon-java-plain', 'Arduino': 'devicon-arduino-plain', 'MySQL': 'devicon-mysql-plain', 'Stepper motors': 'ico ico-cog' });
+  const A = v => v ? (v[lang] || v.en || []) : [];
+  const chipHtml = (c, cls) => `<span class="chip${cls ? ' ' + cls : ''}">${iconFor(typeof c === 'string' ? c : c.en)}${esc(T(c))}</span>`;
+  function renderPanel(i) {
+    const s = STATIONS[i], n = String(i + 1).padStart(2, '0');
+    let h = `<article class="st"><div class="scr"><p class="eyebrow"><span class="kind">${esc(T(s.kind))}</span><span>${n} / ${STATIONS.length}</span><span>${fmt(s.elev)} m</span></p>`;
+    h += `<h2>${esc(T(s.title))}</h2><p class="lead">${esc(T(s.summary))}</p>`;
+    if (s.wins) h += '<ul class="wins">' + s.wins.map(w => `<li><b>${esc(T(w[0]))}</b><span>${esc(T(w[1]))}</span></li>`).join('') + '</ul>';
+    if (s.value) h += `<p class="value"><em>${esc(T(UI.value))}</em>${esc(T(s.value))}</p>`;
+    if (s.soon) h += `<p class="flag">${esc(T(UI.soon))}</p>`;
+    if (s.facts) h += '<dl class="facts">' + s.facts.map(f => `<div><dt>${esc(T(f[0]))}</dt><dd>${f[2] ? `<a href="${esc(f[2])}" target="_blank" rel="noopener">${esc(T(f[1]))}</a>` : esc(T(f[1]))}</dd></div>`).join('') + '</dl>';
+    if (s.bullets) h += '<ul class="bul">' + A(s.bullets).map(b => `<li>${esc(b)}</li>`).join('') + '</ul>';
+    if (s.sections) h += s.sections.map(x => `<div class="group"><h3>${esc(T(x[0]))}</h3><p style="margin:0">${esc(T(x[1]))}</p></div>`).join('');
+    if (s.note) h += `<p class="lead" style="margin-top:4px">${esc(T(s.note))}</p>`;
+    if (s.groups) s.groups.forEach(g => { h += `<div class="group"><h3>${esc(T(g[0]))}</h3><div class="chips">` + g[1].map(c => chipHtml(c, g[2])).join('') + '</div></div>'; });
+    if (s.chips) h += `<div class="group"><div class="chips">` + s.chips.map(c => chipHtml(c)).join('') + '</div></div>';
+    if (s.items) h += '<ul class="items">' + s.items.map(it => `<li><div class="ih"><b>${esc(T(it.name))}</b>${it.meta ? `<small>${esc(T(it.meta))}</small>` : ''}</div>${it.desc ? `<p>${esc(T(it.desc))}</p>` : ''}${it.tech ? `<div class="chips">${it.tech.map(c => chipHtml(c)).join('')}</div>` : ''}${it.links ? `<div class="il">${it.links.map(l => `<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(T(l[0]))} ↗</a>`).join('')}</div>` : ''}</li>`).join('') + '</ul>';
+    h += '</div>' + (s.links ? '<div class="links">' + s.links.map(l => `<a class="lnk" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(T(l[0]))}<span aria-hidden="true">↗</span></a>`).join('') + '</div>' : '') + '</article>';
+    $('panel').innerHTML = h;
+    $('panel').scrollTop = 0;
+  }
+
+  /* lista de estaciones: van apareciendo a medida que subes; las ya pasadas quedan atenuadas */
+  let maxIdx = 0;
+  function syncList() {
+    const ol = $('slist'); if (!ol) return;
+    Array.from(ol.children).forEach((li, i) => { li.classList.toggle('rev', i <= maxIdx); li.classList.toggle('passed', i < current); li.classList.toggle('cur', i === current); });
+    const cu = ol.children[current]; if (cu && cu.scrollIntoView) cu.scrollIntoView({ block: 'nearest' });
+  }
+  function renderList() {
+    const ol = $('slist');
+    ol.innerHTML = STATIONS.map((s, i) => `<li><button type="button" data-i="${i}"><span class="n">${i + 1}</span><span>${esc(T(s.short))}</span><small>${fmt(s.elev)} m</small></button></li>`).join('');
+    ol.querySelectorAll('button').forEach(b => b.addEventListener('click', () => goTo(+b.dataset.i, true)));
+    syncList();
+  }
+  function setLang(l) {
+    lang = l; try { localStorage.setItem('lang', l); } catch (e) {}
+    document.documentElement.lang = l;
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = T(UI[e.dataset.i18n]); });
+    document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === l)));
+    document.querySelectorAll('.pf-x[data-k]').forEach(e => { e.textContent = e.dataset.k === 'start' ? T(UI.start) : e.dataset.k === 'summit' ? T(UI.summit) : ''; });
+    renderList(); renderPanel(current); refreshPins(); syncView();
+  }
+  document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
+
+  function refreshPins() {
+    document.querySelectorAll('.pin').forEach(b => {
+      const i = +b.dataset.i, s = STATIONS[i], u = unlocked.has(i);
+      b.classList.toggle('unlocked', u); b.classList.toggle('locked', !u); b.classList.toggle('open', i === current); b.classList.toggle('passed', i < current);
+      b.setAttribute('aria-pressed', i === current ? 'true' : 'false');
+      b.setAttribute('aria-label', `${i + 1}. ${T(s.short)}, ${fmt(s.elev)} m`); b.title = T(s.short) + ' · ' + fmt(s.elev) + ' m'; const tg = b.querySelector('.tag b'); if (tg) tg.textContent = T(s.short);
+    });
+    $('pf').querySelectorAll('.pd').forEach(b => { const i = +b.dataset.i, sh = T(STATIONS[i].short) + ' · ' + fmt(STATIONS[i].elev) + ' m'; b.classList.toggle('unlocked', unlocked.has(i)); b.classList.toggle('open', i === current); b.title = sh; b.setAttribute('aria-label', sh); });
+    updateAdvance(); syncList();
+  }
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function climbTo(target) {
+    if (anim) cancelAnimationFrame(anim);
+    const from = climbF, t0 = performance.now(), dur = reduce ? 0 : Math.min(1400, 450 + Math.abs(target - from) * 1600);
+    function step(now) {
+      const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      climbF = from + (target - from) * e; placeClimber(climbF);
+      setProgress(climbF);
+      if (t < 1) anim = requestAnimationFrame(step); else { anim = null; reached = Math.max(reached, target); setProgress(target); }
+    }
+    anim = requestAnimationFrame(step);
+  }
+
+  function goTo(i, user) {
+    current = i; unlocked.clear(); for (let k = 0; k <= i; k++) unlocked.add(k);
+    maxIdx = Math.max(maxIdx, i); renderPanel(i); refreshPins(); updateHeader(); climbTo(STATIONS[i].f);
+    const ms = $('mapscroll'); if (ms.scrollWidth > ms.clientWidth) ms.scrollTo({ left: STATIONS[i].x / W * map.clientWidth - ms.clientWidth / 2, behavior: reduce ? 'auto' : 'smooth' });
+    if (user && !mode3 && !document.body.classList.contains('pg') && window.innerWidth <= 980) $('panel').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  $('unlockall').addEventListener('click', () => { STATIONS.forEach((_, i) => unlocked.add(i)); reached = 1; setProgress(climbF); refreshPins(); updateHeader(); });
+
+  /* ========================================================================
+     MODO 3D: capas que se separan, pines levantados y tarjetas inclinadas.
+     Usa transformaciones CSS 3D, así que funciona en cualquier navegador actual.
+     Se abre siempre en 3D; el botón Ver plano pasa a la versión plana.
+     ====================================================================== */
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const STEPB = 400, BL = []; for (let v = 4900; v <= 8500; v += STEPB) BL.push(v);
+  const NB = BL.length;                                   // capas 1..NB; la 0 es la base
+  const bandOfElev = e => e < BL[0] ? -1 : Math.min(NB - 1, Math.floor((e - BL[0]) / STEPB));
+  const kFloor = e => bandOfElev(e) + 1;
+  const kCont = e => clamp((e - BL[0]) / STEPB + 1, 0, NB + .9);
+  const world = $('world'), stage = $('stage'), stackEl = $('stack'), fxEl = $('fx3d'), toggleBtn = $('toggle');
+    const bandRoutes = []; let climb3 = null, built3 = false, mode3 = false;
+  const pinWraps = [], rpEls = []; let rfDone = 0;
+  const cam = { e: 0, eT: 0, ev: 0, yaw: 0, yawT: 0, tilt: 0, tiltT: 0, zoom: 1, zoomT: 1, slow: false, bouncy: true };
+  const HERO = { yaw: 6, tilt: 56 };
+  let raf = 0, lastT = 0;
+
+  function build3D() {
+    built3 = true;
+    const mw = map.clientWidth, mh = map.clientHeight; map.style.setProperty('--mw', mw + 'px');
+    const sc = 1.35, CW = Math.round(mw * sc), CH = Math.round(mh * sc);
+    // altura y color sombreado por píxel, a partir de la malla
+    const LUT0 = 4800, LUT1 = 8900, LN = 2048, lut = new Float32Array(LN * 3);
+    for (let i = 0; i < LN; i++) { const c = colorAt(LUT0 + (LUT1 - LUT0) * i / (LN - 1)); lut[i * 3] = c[0]; lut[i * 3 + 1] = c[1]; lut[i * 3 + 2] = c[2]; }
+    const lutIdx = h => clamp(Math.round((h - LUT0) / (LUT1 - LUT0) * (LN - 1)), 0, LN - 1) * 3;
+    const Hf = new Float32Array(CW * CH), Rgb = new Uint8ClampedArray(CW * CH * 3);
+    for (let y = 0; y < CH; y++) {
+      const gy = clamp((y + .5) / CH * GH, 0, GH - 1e-4), j = gy | 0, fy = gy - j;
+      for (let x = 0; x < CW; x++) {
+        const gx = clamp((x + .5) / CW * GW, 0, GW - 1e-4), i = gx | 0, fx = gx - i, o = j * S + i;
+        const a = grid[o], b = grid[o + 1], c = grid[o + S], d = grid[o + S + 1];
+        const h = a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+        const sa = shadeGrid[o], sb = shadeGrid[o + 1], scc = shadeGrid[o + S], sd = shadeGrid[o + S + 1];
+        const sh = sa + (sb - sa) * fx + (scc - sa) * fy + (sa - sb - scc + sd) * fx * fy;
+        const k = lutIdx(h), p = y * CW + x;
+        Hf[p] = h; Rgb[p * 3] = lut[k] * sh; Rgb[p * 3 + 1] = lut[k + 1] * sh; Rgb[p * 3 + 2] = lut[k + 2] * Math.pow(sh, .75) + (sh < 1 ? 6 : 0);
+      }
+    }
+    // etiquetas de curvas índice: una posición por curva
+    const sx = CW / GW, sy = CH / GH, labelAt = [];
+    levels.forEach((L, k) => {
+      if (L % 500 || !segs[k].length) return;
+      const n = labelAt.length, s = segs[k], tx = GW * (n % 2 ? .27 : .83), ty = GH * (.25 + .09 * (n % 5));
+      let best = 1e9, bq = -1;
+      for (let q = 0; q < s.length; q += 4) { const mx = (s[q] + s[q + 2]) / 2, my = (s[q + 1] + s[q + 3]) / 2, dd = (mx - tx) ** 2 + (my - ty) ** 2; if (dd < best) { best = dd; bq = q; } }
+      if (bq < 0) return;
+      let ang = Math.atan2((s[bq + 3] - s[bq + 1]) * sy, (s[bq + 2] - s[bq]) * sx); if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+      labelAt.push({ L, x: (s[bq] + s[bq + 2]) / 2 * sx, y: (s[bq + 1] + s[bq + 3]) / 2 * sy, ang });
+    });
+    // tramos de la ruta por capa
+    const runs = {};
+    for (let i = 0; i < route.length; i++) {
+      const b = bandOfElev(hT(route[i].f)), r = runs[b] || (runs[b] = { i0: i, i1: i });
+      r.i1 = i;
+    }
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const frag = document.createDocumentFragment();
+    for (let b = -1; b < NB; b++) {
+      const L = b < 0 ? -Infinity : BL[b], top = b < NB - 1 ? BL[b + 1] : Infinity;
+      const flat = top === Infinity ? null : [0, 1, 2].map(k => lut[lutIdx(top) + k]);
+      const img = new ImageData(CW, CH), d = img.data;
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+        const i = y * CW + x, h = Hf[i]; let a = 255;
+        if (L !== -Infinity) {
+          const hx = Hf[i + (x < CW - 1 ? 1 : 0)] - Hf[i - (x > 0 ? 1 : 0)], hy = Hf[i + (y < CH - 1 ? CW : 0)] - Hf[i - (y > 0 ? CW : 0)];
+          const gm = Math.max(.05, Math.hypot(hx, hy) * .5);
+          a = Math.round(clamp(.5 + (h - L) / gm, 0, 1) * 255); if (!a) continue;
+        }
+        const o = i * 4;
+        if (h >= top) { d[o] = flat[0]; d[o + 1] = flat[1]; d[o + 2] = flat[2]; }
+        else { d[o] = Rgb[i * 3]; d[o + 1] = Rgb[i * 3 + 1]; d[o + 2] = Rgb[i * 3 + 2]; }
+        d[o + 3] = a;
+      }
+      const face = document.createElement('canvas'); face.width = CW; face.height = CH;
+      const fx = face.getContext('2d'); fx.putImageData(img, 0, 0);
+      fx.globalCompositeOperation = 'source-atop'; fx.lineCap = 'round';
+      fx.strokeStyle = 'rgba(58,36,22,.12)'; fx.lineWidth = sc; fx.beginPath();
+      for (let g = 100; g < W; g += 100) { fx.moveTo(g / W * CW, 0); fx.lineTo(g / W * CW, CH); }
+      for (let g = 100; g < H; g += 100) { fx.moveTo(0, g / H * CH); fx.lineTo(CW, g / H * CH); }
+      fx.stroke();
+      levels.forEach((Lv, k) => {
+        if (Lv < L || Lv >= top || !segs[k].length) return;
+        const idx = Lv % 500 === 0, s = segs[k];
+        fx.beginPath();
+        for (let q = 0; q < s.length; q += 4) { fx.moveTo(s[q] * sx, s[q + 1] * sy); fx.lineTo(s[q + 2] * sx, s[q + 3] * sy); }
+        fx.strokeStyle = idx ? 'rgba(58,36,22,.62)' : 'rgba(58,36,22,.3)'; fx.lineWidth = (idx ? 1.35 : .6) * sc; fx.stroke();
+      });
+      fx.font = '500 ' + (10 * sc) + 'px "IBM Plex Mono", monospace'; fx.textAlign = 'center'; fx.textBaseline = 'middle';
+      labelAt.forEach(lb => {
+        if (lb.L < L || lb.L >= top) return;
+        fx.save(); fx.translate(lb.x, lb.y); fx.rotate(lb.ang);
+        fx.lineWidth = 4 * sc; fx.strokeStyle = 'rgba(244,234,212,.92)'; fx.strokeText(String(lb.L), 0, 0);
+        fx.fillStyle = '#3a2418'; fx.fillText(String(lb.L), 0, 0); fx.restore();
+      });
+      const g = document.createElement('div'); g.className = 'bg' + (b < 0 ? ' base' : ''); g.style.setProperty('--k', b + 1);
+      if (b >= 0) {
+        // el canto del papel: la silueta de la capa, apilada debajo
+        const sil = document.createElement('canvas'); sil.width = Math.round(CW / 2); sil.height = Math.round(CH / 2);
+        const sc2 = sil.getContext('2d'); sc2.drawImage(face, 0, 0, sil.width, sil.height);
+        sc2.globalCompositeOperation = 'source-in';
+        const ec = [0, 1, 2].map(k => lut[lutIdx(L) + k]); sc2.fillStyle = `rgb(${ec[0] * .8 | 0},${ec[1] * .82 | 0},${ec[2] * .87 | 0})`; sc2.fillRect(0, 0, sil.width, sil.height);
+        const url = sil.toDataURL();
+        for (let n = 1; n <= 2; n++) { const im = new Image(); im.className = 'sl'; im.alt = ''; im.style.setProperty('--n', n); im.src = url; g.appendChild(im); }
+      }
+      g.appendChild(face);
+      const r = runs[b];
+      if (r) {
+        const a0 = Math.max(0, r.i0 - 1), a1 = Math.min(route.length - 1, r.i1 + 1);
+        const dd = route.slice(a0, a1 + 1).map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('');
+        const sv = document.createElementNS(svgNS, 'svg'); sv.setAttribute('class', 'rt'); sv.setAttribute('viewBox', '0 0 1000 700'); sv.setAttribute('preserveAspectRatio', 'none');
+        const mk = (attrs) => { const pth = document.createElementNS(svgNS, 'path'); pth.setAttribute('d', dd); pth.setAttribute('fill', 'none'); pth.setAttribute('stroke-linecap', 'round'); pth.setAttribute('stroke-linejoin', 'round'); for (const k in attrs) pth.setAttribute(k, attrs[k]); sv.appendChild(pth); return pth; };
+        mk({ stroke: '#fff', 'stroke-width': 7.5, 'stroke-opacity': .8 });
+        mk({ stroke: '#d9401f', 'stroke-opacity': .75, 'stroke-width': 2, 'stroke-dasharray': '6 5' });
+        const dn = mk({ stroke: '#d9401f', 'stroke-width': 3.6, pathLength: 1, 'stroke-dasharray': '0 1' });
+        g.appendChild(sv);
+        bandRoutes.push({ f0: route[a0].f, f1: route[a1].f, dn });
+      }
+      frag.appendChild(g);
+    }
+    stackEl.appendChild(frag);
+
+    // pines levantados, con tallo
+    STATIONS.forEach((s, i) => {
+      const w = document.createElement('div'); w.className = 'pinw';
+      w.style.cssText = `--x:${s.x / W * 100}%;--y:${s.y / H * 100}%;--k:${kFloor(s.elev)}`;
+      w.innerHTML = '<i class="stem"></i><div class="bb"></div>';
+      fxEl.appendChild(w); pinWraps.push(w);
+    });
+    PEAKS.forEach(p => {
+      const w = document.createElement('div'); w.className = 'peakw';
+      w.style.cssText = `--x:${p.x / W * 100}%;--y:${p.y / H * 100}%;--k:${kFloor(p.elev)};--lift:30px`;
+      w.innerHTML = `<i class="stem"></i><div class="bb"><div class="peak">${p.name}<em>${fmt(p.elev)} m</em></div></div>`;
+      fxEl.appendChild(w);
+    });
+    climb3 = document.createElement('div'); climb3.className = 'climbw';
+    climb3.innerHTML = '<i class="stem"></i><div class="bb"><i class="dot3"></i></div>';
+    fxEl.appendChild(climb3);
+    placeClimber(climbF);
+    // ruta proyectada: puntos que siguen la altura de la montaña; la línea se dibuja siempre encima, así no queda tapada por las capas
+    route.forEach((p, i) => {
+      if (i % 2 && i !== route.length - 1) return;
+      const w = document.createElement('i'), k = kCont(hT(p.f));
+      w.className = 'rpw'; w._k = k; w._f = p.f;
+      w.style.cssText = `--x:${p.x / W * 100}%;--y:${p.y / H * 100}%;--k:${k.toFixed(3)}`;
+      fxEl.appendChild(w); rpEls.push(w);
+    });
+    setProgress(climbF);
+  }
+
+  function mountPins(on) {
+    pinBtns.forEach((b, i) => { if (on) pinWraps[i].querySelector('.bb').appendChild(b); else pinsEl.appendChild(b); });
+  }
+
+  /* cámara: e = cuánto está separado (0 plano, 1 abierto) */
+  function applyCam() {
+    const vw = window.innerWidth, vh = window.innerHeight, e = Math.max(0, cam.e);
+    const p = smooth(e / .5);
+    const yaw = (HERO.yaw + cam.yaw) * p, tilt = clamp(HERO.tilt + cam.tilt, 0, 80) * p;
+    const fit = fitScale();
+    const zoom = fit * lerp(1, .92, smooth(e)) * cam.zoom;
+    const st = world.style;
+    st.setProperty('--e', e.toFixed(4)); st.setProperty('--yaw', yaw.toFixed(3) + 'deg'); st.setProperty('--tilt', tilt.toFixed(3) + 'deg');
+    st.setProperty('--zoom', zoom.toFixed(4)); st.setProperty('--py', (e * 26).toFixed(1) + 'px');
+    world.classList.toggle('flat', e < .015);
+    st.setProperty('--lean', (tilt * .42 * Math.min(1, e)).toFixed(2) + 'deg');
+    if (flattening) applyStagger(e);
+    drawRouteFx();
+  }
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function loop(now) {
+    raf = 0; const dt = Math.min(.05, (now - lastT) / 1000 || .016); lastT = now;
+    const w = cam.slow ? 3.3 : cam.bouncy ? 6.2 : 13, z = cam.slow ? .86 : cam.bouncy ? .66 : 1;
+    cam.ev += (-2 * z * w * cam.ev - w * w * (cam.e - cam.eT)) * dt; cam.e += cam.ev * dt;
+    const k = 1 - Math.exp(-dt * 10);
+    cam.yaw += (cam.yawT - cam.yaw) * k; cam.tilt += (cam.tiltT - cam.tilt) * k; cam.zoom += (cam.zoomT - cam.zoom) * k;
+    const moving = Math.abs(cam.e - cam.eT) > 2e-4 || Math.abs(cam.ev) > 2e-3 || Math.abs(cam.yaw - cam.yawT) > .02 || Math.abs(cam.tilt - cam.tiltT) > .02 || Math.abs(cam.zoom - cam.zoomT) > 1e-3;
+    if (!moving) { cam.e = cam.eT; cam.ev = 0; cam.yaw = cam.yawT; cam.tilt = cam.tiltT; cam.zoom = cam.zoomT; }
+    applyCam();
+    if (moving) raf = requestAnimationFrame(loop); else if (flattening) finishFlatten();
+  }
+  function need3() { if (mode3 && !raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } }
+  function setApart(v, opts) {
+    if (flattening && !(opts && opts.flat)) { flattening = false; clearStagger(); viewPref = '3d'; syncView(); }
+    cam.eT = clamp(v, 0, 1.15); cam.bouncy = !opts || opts.bouncy !== false; cam.slow = !!(opts && opts.slow);
+    toggleBtn.textContent = cam.eT > .2 ? 'Volver a juntarlo' : 'Separar las capas';
+    if (reduceMotion) { cam.e = cam.eT; cam.ev = 0; }
+    need3();
+  }
+  function together() { cam.yawT = 0; cam.tiltT = 0; cam.zoomT = 1; setApart(0); }
+  toggleBtn.addEventListener('click', () => { auto = false; if (cam.eT > .2) together(); else setApart(1); });
+  let auto = true;
+  /* aplanado por capas: las capas de arriba bajan primero y las de abajo las siguen */
+  let flattening = false;
+  function ekOf(k, e) { const t = 1 - clamp(e, 0, 1), dl = (1 - k / NB) * .45, p = smooth((t - dl) / .55); return e * (1 - p); }
+  function applyStagger(e) {
+    Array.from(stackEl.children).forEach((g, i) => g.style.setProperty('--ek', ekOf(i, e).toFixed(4)));
+    pinWraps.forEach((w, i) => w.style.setProperty('--ek', ekOf(kFloor(STATIONS[i].elev), e).toFixed(4)));
+    rpEls.forEach(w => w.style.setProperty('--ek', ekOf(w._k, e).toFixed(4)));
+    if (climb3) climb3.style.setProperty('--ek', ekOf(parseFloat(climb3.style.getPropertyValue('--k')) || 0, e).toFixed(4));
+  }
+  function clearStagger() {
+    Array.from(stackEl.children).forEach(g => g.style.removeProperty('--ek'));
+    pinWraps.forEach(w => w.style.removeProperty('--ek'));
+    rpEls.forEach(w => w.style.removeProperty('--ek'));
+    if (climb3) climb3.style.removeProperty('--ek');
+  }
+  function startFlatten() {
+    flattening = true; viewBtn.textContent = T(UI.view3d);
+    cam.yawT = 0; cam.tiltT = 0; cam.zoomT = 1;
+    setApart(0, { slow: true, flat: true });
+    applyStagger(cam.e); need3();
+  }
+  function finishFlatten() {
+    flattening = false; clearStagger();
+    cam.e = cam.eT = 0; cam.ev = 0; cam.yaw = cam.yawT = 0; cam.tilt = cam.tiltT = 0; cam.zoom = cam.zoomT = 1;
+    toggleBtn.textContent = 'Separar las capas'; leave3D();
+  }
+
+  let turning = false, px = 0, py = 0, moved = 0;
+  stage.addEventListener('pointerdown', ev => {
+    auto = false;
+    if (!mode3 || ev.button || ev.target.closest('button,a,input,.card')) return;
+    turning = true; moved = 0; px = ev.clientX; py = ev.clientY; stage.setPointerCapture(ev.pointerId); stage.classList.add('turning'); ev.preventDefault();
+  });
+  stage.addEventListener('pointermove', ev => {
+    if (!turning) return;
+    const dx = ev.clientX - px, dy = ev.clientY - py; px = ev.clientX; py = ev.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 4 && cam.eT < .4) setApart(.4);
+    cam.yawT = clamp(cam.yawT - dx * .32, -70, 70); cam.tiltT = clamp(cam.tiltT - dy * .26, -HERO.tilt + 4, 78 - HERO.tilt);
+    need3();
+  });
+  const endTurn = () => { if (!turning) return; turning = false; stage.classList.remove('turning'); };
+  stage.addEventListener('pointerup', endTurn); stage.addEventListener('pointercancel', endTurn);
+  stage.addEventListener('wheel', ev => {
+    if (!mode3) return;
+    const scr = ev.target.closest('.scr'); if (scr && scr.scrollHeight > scr.clientHeight + 2) return;
+    ev.preventDefault(); auto = false;
+    if (ev.ctrlKey) { cam.zoomT = clamp(cam.zoomT * Math.exp(-ev.deltaY * .01), .6, 2.4); need3(); return; }
+    const dlt = ev.deltaMode === 1 ? ev.deltaY * 30 : ev.deltaY;
+    setApart(cam.eT + dlt * .0011);
+  }, { passive: false });
+  /* la ruta, proyectada con la misma cámara que las capas y dibujada encima de todo */
+  const rfx = document.createElement('canvas'); rfx.id = 'routefx'; rfx.setAttribute('aria-hidden', 'true'); document.body.insertBefore(rfx, $('hud'));
+  function drawRouteFx() {
+    return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), vw = window.innerWidth, vh = window.innerHeight;
+    if (rfx.width !== Math.round(vw * dpr) || rfx.height !== Math.round(vh * dpr)) { rfx.width = Math.round(vw * dpr); rfx.height = Math.round(vh * dpr); }
+    const ctx = rfx.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, vw, vh);
+    if (!mode3 || !rpEls.length) return;
+    const P = rpEls.map(w => { const r = w.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, w._f]; });
+    const D = P.filter(q => q[2] <= rfDone);
+    const dot = climb3 && climb3.querySelector('.dot3');
+    if (dot) { const r = dot.getBoundingClientRect(); D.push([r.left + r.width / 2, r.top + r.height / 2, rfDone]); }
+    const trace = pts => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    trace(P); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 7.5; ctx.stroke();
+    trace(P); ctx.setLineDash([7, 6]); ctx.strokeStyle = 'rgba(217,64,31,.9)'; ctx.lineWidth = 2.6; ctx.stroke(); ctx.setLineDash([]);
+    if (D.length > 1) {
+      trace(D); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 9; ctx.stroke();
+      ctx.save(); ctx.shadowColor = 'rgba(217,64,31,.55)'; ctx.shadowBlur = 8;
+      trace(D); ctx.strokeStyle = '#d9401f'; ctx.lineWidth = 4.4; ctx.stroke(); ctx.restore();
+    }
+  }
+  function setFit() { document.body.style.setProperty('--fit', fitScale().toFixed(4)); }
+  window.addEventListener('resize', () => { if (document.body.classList.contains('pg')) setFit(); });
+  window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && mode3) together(); });
+
+  function enter3D() {
+    document.body.classList.remove('pg'); document.body.classList.add('d3'); mode3 = true;
+    if (!built3) build3D();
+    mountPins(true); applyCam(); need3(); syncView();
+  }
+  function leave3D() {
+    mode3 = false; drawRouteFx(); mountPins(false); setFit(); document.body.classList.remove('d3'); document.body.classList.add('pg'); drawTopo(); syncView();
+  }
+  let viewPref = null; // 'flat' o '3d' cuando la persona elige; si no, 3D en pantallas anchas
+  const viewBtn = $('viewbtn');
+  function wants3D() { if (viewPref === 'flat') return false; if (viewPref === '3d') return true; return true; }
+  function syncView() { viewBtn.textContent = T(mode3 ? UI.plan : UI.view3d); }
+  viewBtn.addEventListener('click', () => {
+    auto = false;
+    if (mode3) {
+      if (flattening) { viewPref = '3d'; setApart(1, { slow: true }); return; }
+       viewPref = 'flat'; startFlatten();
+      
+     } else { viewPref = '3d'; enter3D(); setApart(1, { slow: true }); }
+  });
+  function initMode() {
+    if (wants3D()) {
+      enter3D();
+      if (reduceMotion) setApart(1, { bouncy: false });
+      else setTimeout(() => { if (auto && mode3) setApart(1, { slow: true }); }, 450);
+    }
+  }
+  window.addEventListener('resize', () => {
+    if (!built3 && !mode3 && !wants3D()) return;
+    if (wants3D() && !mode3) { enter3D(); setApart(cam.eT || 1, { bouncy: false }); }
+    else if (!wants3D() && mode3) leave3D();
+    else if (mode3) applyCam();
+  });
+
+  /* ========================================================================
+     EL DÍA: empieza en el amanecer y termina de noche, según dónde estés en la ruta
+     ====================================================================== */
+  const DAY = [
+    { t: 0,   n: 'Amanecer',  a: [176,92,64], b: [244,196,132], sun: [31,27], sc: [255,200,120], so: 1, br: 1.02, sat: 1.1,  sep: .30, hue: -14, st: 0,  mo: 0 },
+    { t: .14, n: 'Mañana',    a: [102,142,150], b: [240,226,190], sun: [37,17], sc: [255,238,170], so: 1, br: 1.05, sat: 1.05, sep: .06, hue: -4,  st: 0,  mo: 0 },
+    { t: .42, n: 'Mediodía',  a: [66,120,134], b: [228,222,192], sun: [48,8],  sc: [255,249,214], so: 1, br: 1.07, sat: 1.05, sep: 0,   hue: 0,   st: 0,  mo: 0 },
+    { t: .66, n: 'Tarde',     a: [124,134,118], b: [242,204,140], sun: [58,15], sc: [255,228,150], so: 1, br: 1.03, sat: 1.08, sep: .14, hue: -8,  st: 0,  mo: 0 },
+    { t: .82, n: 'Atardecer', a: [150,58,40],  b: [238,146,78], sun: [64,26], sc: [255,150,80],  so: 1, br: .95,  sat: 1.3,  sep: .5,  hue: -26, st: 0,  mo: 0 },
+    { t: .92, n: 'Anochecer', a: [52,30,48],   b: [176,78,64], sun: [66,34], sc: [255,110,70],  so: 0, br: .72,  sat: 1,    sep: .2,  hue: 12,  st: .4, mo: .7 },
+    { t: 1,   n: 'Noche',     a: [12,10,20],     b: [36,28,44],    sun: [66,40], sc: [255,110,70],  so: 0, br: .5,   sat: .8,   sep: 0,   hue: 10,  st: 1,  mo: 1 }
+  ];
+  const mix = (a, b, u) => a + (b - a) * u, rgbStr = c => 'rgb(' + c.map(v => Math.round(v)).join(',') + ')';
+  let dayLast = -1;
+  function applyDay(t) {
+    t = clamp(t, 0, 1);
+    if (Math.abs(t - dayLast) < .0015 && t > 0 && t < 1) return; dayLast = t;
+    let i = 0; while (i < DAY.length - 2 && t >= DAY[i + 1].t) i++;
+    const A = DAY[i], B = DAY[i + 1], u = smooth((t - A.t) / (B.t - A.t));
+    const c3 = k => [0, 1, 2].map(j => mix(A[k][j], B[k][j], u)), f = k => mix(A[k], B[k], u), root = document.documentElement.style;
+    const sc = c3('sc'), ms = clamp((t - .86) / .14, 0, 1);
+    root.setProperty('--sky1', rgbStr(c3('a'))); root.setProperty('--sky2', rgbStr(c3('b')));
+    root.setProperty('--sunx', mix(A.sun[0], B.sun[0], u).toFixed(1) + '%'); root.setProperty('--suny', mix(A.sun[1], B.sun[1], u).toFixed(1) + '%');
+    root.setProperty('--sunc', rgbStr(sc)); root.setProperty('--sung', 'rgba(' + sc.map(Math.round).join(',') + ',.5)'); root.setProperty('--sunop', f('so').toFixed(3));
+    root.setProperty('--moonx', mix(64, 54, ms).toFixed(1) + '%'); root.setProperty('--moony', mix(30, 13, ms).toFixed(1) + '%');
+    root.setProperty('--moonop', f('mo').toFixed(3)); root.setProperty('--starop', f('st').toFixed(3));
+    root.setProperty('--tint', 'brightness(' + f('br').toFixed(3) + ') saturate(' + f('sat').toFixed(3) + ') sepia(' + f('sep').toFixed(3) + ') hue-rotate(' + f('hue').toFixed(1) + 'deg)');
+    const hrs = mix(6.2, 21.8, t), hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60), el = $('clock');
+    const lbl = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ' · ' + (u < .5 ? A : B).n;
+    if (el) el.textContent = lbl;
+    const sck = $('sunclock'); if (sck) sck.textContent = lbl;
+    // la luz: las capas proyectan su sombra al lado contrario del sol, más larga y más tenue al atardecer y de noche
+    const sunX = mix(A.sun[0], B.sun[0], u), sepv = f('sep'), nite = clamp((t - .86) / .14, 0, 1);
+    root.setProperty('--shx', ((50 - sunX) * .5 * (1 - nite * .6)).toFixed(1));
+    root.setProperty('--shy', (4 * (1 + sepv * 2)).toFixed(1));
+    const shc = [0, 1, 2].map(j => mix([44, 24, 14][j], [60, 20, 38][j], clamp(sepv * 2, 0, 1)));
+    root.setProperty('--shc', 'rgba(' + shc.map(Math.round).join(',') + ',' + (.4 - nite * .15 + sepv * .1).toFixed(2) + ')');
+    root.setProperty('--th', rgbStr(sc.map((v, j) => mix(v, [205, 216, 252][j], nite))));
+    const rg = $('sunrange'); if (rg && document.activeElement !== rg) rg.value = Math.round(t * 1000);
+  }
+  function fitScale() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    if (vw <= 980) { world.style.left = ''; return Math.min((vw - 16) / 1000, (vh * .46) / 700); }
+    /* escritorio: lista y perfil a la izquierda, el panel en medio y la montaña (fondo estático) a la derecha */
+    const x0 = vw <= 1100 ? 690 : 830, free = Math.max(200, vw - x0 - 20);
+    const sc = Math.min(Math.max(free * 1.45, 780) / 1000, (vh - 40) / 700);
+    world.style.left = Math.min(x0 + free / 2, vw + 120 - sc * 500) + 'px';
+    return sc;
+  }
+  /* botón con forma de señal de sendero: avanza al siguiente campamento */
+  const advBtn = $('advance');
+  function updateAdvance() {
+    const last = current >= STATIONS.length - 1;
+    advBtn.classList.toggle('back', last);
+    $('advlabel').textContent = T(last ? UI.restart : UI.next);
+    $('advnext').textContent = T(STATIONS[last ? 0 : current + 1].short);
+    $('retreat').disabled = current <= 0;
+    $('retlabel').textContent = T(UI.back);
+    $('retnext').textContent = current <= 0 ? T(UI.start) : T(STATIONS[current - 1].short);
+  }
+  advBtn.addEventListener('click', () => { auto = false; goTo(current >= STATIONS.length - 1 ? 0 : current + 1, true); });
+  $('retreat').addEventListener('click', () => { auto = false; if (current > 0) goTo(current - 1, true); });
+  $('sunrange').addEventListener('input', e => { auto = false; applyDay(+e.target.value / 1000); });
+
+  // arranque
+  setFit(); updateAdvance(); applyDay(climbF);
+  syncView();
+  placeClimber(climbF); setProgress(reached);
+  renderPanel(0); renderList(); refreshPins(); updateHeader(); setLang(lang);
+  drawTopo();
+  if ('ResizeObserver' in window) new ResizeObserver(() => drawTopo()).observe(map); else window.addEventListener('resize', drawTopo);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawTopo(); initMode(); }); else initMode();
+})();
+</script>
+</body>
+</html>
