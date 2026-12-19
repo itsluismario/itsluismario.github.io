@@ -4,6 +4,7 @@ project:
   resources:
     - index.html
     - map/index.html
+    - blog-rings/index.html
 
 website:
   title: "Luis Mario"

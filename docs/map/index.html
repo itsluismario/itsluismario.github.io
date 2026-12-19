@@ -269,6 +269,11 @@ body.d3 .scr{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;paddi
     .group{margin:0 0 14px}
     mark.vb{background:none;color:var(--red-ink);font-weight:600}
     mark.ach{background:none;color:#a8740f;font-weight:600}
+    a.kw{font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;border-radius:5px;padding:0 3px;margin:0 -3px;color:var(--red-ink);background:rgba(181,80,28,.13);text-decoration-color:rgba(181,80,28,.55)}
+    a.kw:hover{background:rgba(181,80,28,.24)}
+    a.kw-mds{color:#5a1f3a;background:rgba(122,35,54,.16);text-decoration-color:#7a2336;font-weight:700}
+    a.kw-mds:hover{background:rgba(122,35,54,.28)}
+    a.kw::after{content:" ↗";font-size:.8em;text-decoration:none;display:inline-block}
     .group h3{margin:0 0 7px;font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
     .chips{display:flex;flex-wrap:wrap;gap:6px}
     .chip{padding:4px 9px 5px;border:1px solid transparent;border-radius:7px;background:var(--chip);font:400 12.5px/1.2 var(--mono)}
@@ -601,10 +606,10 @@ body .mapscroll{box-shadow:0 0 0 1px rgba(58,36,22,.3),0 36px 60px -34px rgba(30
              ['1', L('co-authored research article', 'article de recherche cosigné')],
              ['100/120', L('TOEFL iBT score', 'score au TOEFL iBT')]],
       value: L('Research-grade data work (MEG/EEG/MRI), full-stack and cloud engineering, and results with numbers behind them.', 'Du travail de données de niveau recherche (MEG/EEG/IRM), de l’ingénierie full-stack et cloud, et des résultats chiffrés.'),
-      bullets: L(['I’m currently part of a Master of Data Science program, where I was selected for the Master of Data Science Scholarship — awarded to a student who has demonstrated academic and leadership achievement.',
-                  'Before starting the program, I built Coftalmo, software for ophthalmologists in Mexico that doctors still use today. I also did research at Harvard Medical School, with FNNDSC and ShinLab.'],
-                 ['Je fais actuellement partie du programme de maîtrise en science des données, où j’ai été sélectionné pour la bourse de la maîtrise en science des données, décernée à un étudiant ayant démontré une réussite scolaire et un leadership.',
-                  'Avant de commencer le programme, j’ai créé Coftalmo, un logiciel pour ophtalmologues au Mexique que les médecins utilisent encore aujourd’hui. J’ai aussi fait de la recherche à Harvard Medical School, avec le FNNDSC et ShinLab.']),
+      bullets: L(['I’m currently part of the [[mds|UBC Master of Data Science]] program, where I was selected for the Master of Data Science Scholarship — awarded to a student who has demonstrated academic and leadership achievement.',
+                  'Before starting the program, I built [[coftalmo|Coftalmo]], software for ophthalmologists in Mexico that doctors still use today. I also did research at [[hms|Boston Children’s Hospital]] with Dr. Ellen Grant (FNNDSC), and with ShinLab.'],
+                 ['Je fais actuellement partie du programme de [[mds|maîtrise en science des données de l’UBC]], où j’ai été sélectionné pour la bourse de la maîtrise en science des données, décernée à un étudiant ayant démontré une réussite scolaire et un leadership.',
+                  'Avant de commencer le programme, j’ai créé [[coftalmo|Coftalmo]], un logiciel pour ophtalmologues au Mexique que les médecins utilisent encore aujourd’hui. J’ai aussi fait de la recherche à [[hms|Boston Children’s Hospital]] avec la Dre Ellen Grant (FNNDSC), et avec ShinLab.']),
       links: [['GitHub', 'https://www.github.com/itsluismario'], ['LinkedIn', 'https://www.linkedin.com/in/itsluismario/']] },
 
     { f: .05, elev: 5430, side: 'r', kind: L('About', 'À propos'), short: L('About me', 'À propos de moi'),
@@ -1090,6 +1095,8 @@ body .mapscroll{box-shadow:0 0 0 1px rgba(58,36,22,.3),0 36px 60px -34px rgba(30
   const ACH = /(?<![\p{L}\d])(\d+\s?%|\d+\s+(?:detailed\s+coding\s+)?pipelines(?:\s+de\s+code\s+détaillés)?|legali[sz]ation|légalisation|co-?authored|cosign\p{L}*|scholarship|bourse)(?![\p{L}\d])/giu;
   const VB = /(?<![\p{L}\d])(turned|shows|leading|mobili[sz]ing|a transformé|montre|diriger|mobiliser|achieved|acquired|analy[sz]ed|automated|built|captured|cut|reduced|collected|controlled|created|delivered|designed|developed|implemented|integrated|led|organi[sz]ed|programmed|printed|tested|worked|talked|wrote|selected|did|acquisition|développement|création|mise en place|livraison|collaboration|conception|programmation|direction|organisation|intégration|commande|discussions|sélectionné|obtenu|réduire|j’ai créé|j’ai aussi fait)(?![\p{L}])/giu;
   const hl = t => t.replace(ACH, '<mark class="ach">$1</mark>').replace(VB, '<mark class="vb">$1</mark>');
+  const KW = { mds: 'https://masterdatascience.ubc.ca/', coftalmo: 'https://coftalmo.com', hms: 'https://fnndsc.org' };
+  const kw = t => t.replace(/\[\[(\w+)\|(.+?)\]\]/g, (m, k, x) => KW[k] ? `<a class="kw kw-${k}" href="${KW[k]}" target="_blank" rel="noopener">${x}</a>` : x);
   function renderPanel(i) {
     const s = STATIONS[i], n = String(i + 1).padStart(2, '0');
     let h = `<article class="st"><div class="scr"><p class="eyebrow"><span class="kind">${esc(T(s.kind))}</span><span>${n} / ${STATIONS.length}</span><span>${fmt(s.elev)} m</span></p>`;
@@ -1098,7 +1105,7 @@ body .mapscroll{box-shadow:0 0 0 1px rgba(58,36,22,.3),0 36px 60px -34px rgba(30
     if (s.value) h += `<p class="value"><em>${esc(T(UI.value))}</em>${hl(esc(T(s.value)))}</p>`;
     if (s.soon) h += `<p class="flag">${esc(T(UI.soon))}</p>`;
     if (s.facts) h += '<dl class="facts">' + s.facts.map(f => `<div><dt>${esc(T(f[0]))}</dt><dd>${f[2] ? `<a href="${esc(f[2])}" target="_blank" rel="noopener">${esc(T(f[1]))}</a>` : esc(T(f[1]))}</dd></div>`).join('') + '</dl>';
-    if (s.bullets) h += '<ul class="bul">' + A(s.bullets).map(b => `<li>${hl(esc(b))}</li>`).join('') + '</ul>';
+    if (s.bullets) h += '<ul class="bul">' + A(s.bullets).map(b => `<li>${kw(hl(esc(b)))}</li>`).join('') + '</ul>';
     if (s.sections) h += s.sections.map(x => `<div class="group"><h3>${esc(T(x[0]))}</h3><p style="margin:0">${esc(T(x[1]))}</p></div>`).join('');
     if (s.note) h += `<p class="lead" style="margin-top:4px">${esc(T(s.note))}</p>`;
     if (s.groups) s.groups.forEach(g => { h += `<div class="group"><h3>${esc(T(g[0]))}</h3><div class="chips">` + g[1].map(c => chipHtml(c, g[2])).join('') + '</div></div>'; });

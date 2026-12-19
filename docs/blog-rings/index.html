@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luis Mario · Blog rings</title>
+<meta name="description" content="Luis Mario's blog as a tree stump seen from above: each ring is a post. / Le blogue de Luis Mario comme une souche vue de dessus : chaque anneau est un article.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@1&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/devicon/2.14.0/devicon.min.css">
+<style>
+/* Mismo estilo que el mapa: hoja crema, tarjetas translúcidas, paleta Dark Autumn, serif cursiva + mono.
+   El tronco se ve desde arriba; los anillos son como curvas de nivel y cada publicación es un anillo. */
+:root{--paper:#f4ecda;--card:#fffaf0;--ink:#2b1d15;--ink2:#6a5646;--ink3:#7a6858;--rule:#e6dac2;--chip:#efe4cc;--red:#b5501c;--red-ink:#8f3a14;--mustard:#a8740f;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#e9dcc0 radial-gradient(circle,rgba(58,36,22,.16) 1px,transparent 1.3px) 0 0/34px 34px;color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#hud{position:fixed;inset:0;z-index:2;display:grid;gap:12px 20px;padding:20px;pointer-events:none;
+  grid-template-columns:minmax(380px,520px) minmax(200px,250px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.card{pointer-events:auto;background:rgba(255,250,238,.92);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);border-radius:12px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),0 0 0 1px rgba(28,35,48,.08),0 20px 44px -18px rgba(10,16,30,.6)}
+.eyebrow{font:600 11px/1.3 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
+
+/* panel de la publicación */
+.panel{grid-column:1;grid-row:1 / -1;padding:22px 26px;overflow:auto;scrollbar-width:thin;scrollbar-color:#cdbb9c transparent;font-size:15px}
+.panel .eyebrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+.kind{background:var(--ink);color:#fff;padding:3px 8px 4px;border-radius:6px}
+.panel h2{margin:12px 0 8px;text-align:center;font:italic 400 clamp(30px,3.4vw,40px)/1.08 var(--serif);text-wrap:balance}
+.lead{margin:0 0 16px;text-align:center;color:var(--ink2)}
+.meta{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.meta li{background:var(--chip);border-radius:10px;padding:11px 12px 12px;text-align:center}
+.meta b{display:block;font:italic 400 28px/1 var(--serif);color:var(--red-ink)}
+.meta span{display:block;margin-top:6px;font:400 11.5px/1.3 var(--mono);color:var(--ink2)}
+.group{margin:0 0 14px}
+.group h3{margin:0 0 7px;font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px 5px;border-radius:7px;background:var(--chip);font:400 12.5px/1.2 var(--mono)}
+.chip [class^="devicon-"]{font-size:16px;line-height:1;color:var(--ink2)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+.lnk{display:inline-flex;align-items:center;gap:7px;padding:10px 16px 11px;border-radius:999px;background:var(--ink);color:#fff;font:600 13px/1 var(--sans);text-decoration:none}
+.lnk:hover{background:#463229}
+.lnk.alt{background:var(--chip);color:var(--ink)}
+.lnk.alt:hover{background:var(--rule)}
+.st{animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* lista de publicaciones: un bloque por publicación */
+.list{grid-column:2;grid-row:1 / -1;align-self:start;max-height:100%;overflow:auto;pointer-events:none;scrollbar-width:none;padding:2px 2px 8px;margin:-2px}
+.list::-webkit-scrollbar{display:none}
+.list .eyebrow{display:block;margin:0 0 8px 4px;pointer-events:none;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+#plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#plist button{pointer-events:auto;appearance:none;border:0;width:100%;display:grid;grid-template-columns:19px 1fr;align-items:center;gap:7px;padding:6px 10px 6px 7px;border-radius:10px;text-align:left;font:500 12px/1.25 var(--sans);color:var(--ink);
+  background:rgba(255,250,238,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),0 0 0 1px rgba(28,35,48,.08),0 14px 30px -16px rgba(10,16,30,.6)}
+#plist button:hover{background:#fff}
+#plist .n{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font:600 10px/1 var(--sans)}
+#plist small{display:block;font:400 10px/1.2 var(--mono);color:var(--ink3);margin-top:1px}
+#plist li.cur button{background:var(--ink);color:#fff}
+#plist li.cur small{color:#e3d5b8}
+#plist li.cur .n{background:#fff;color:var(--ink)}
+
+/* el tronco */
+#stage{position:fixed;inset:0;z-index:1;display:grid;place-items:center}
+#stump{position:absolute;aspect-ratio:1;width:min(86vh,calc(100vw - 900px));min-width:520px;right:max(0px,calc((100vw - 900px) / 2 - 43vh));top:50%;transform:translateY(-50%)}
+#stump svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 26px 22px rgba(30,14,6,.45))}
+#stump .ring-in{animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.pin{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;padding:0;border:0;background:var(--red);color:#fff;font:600 12px/1 var(--sans);display:grid;place-items:center;
+  box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px rgba(28,35,48,.28),0 2px 6px -1px rgba(28,35,48,.45);transition:transform .2s,box-shadow .2s;z-index:2}
+.pin:hover{transform:translate(-50%,-50%) scale(1.1)}
+.pin.open{z-index:4;transform:translate(-50%,-50%) scale(1.18);box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px rgba(28,35,48,.28),0 0 0 6px rgba(181,80,28,.25)}
+.tag{position:absolute;left:calc(100% + 9px);top:50%;transform:translateY(-50%);display:none;align-items:baseline;gap:7px;white-space:nowrap;background:var(--ink);color:#fff;border-radius:7px;padding:3px 9px 4px;box-shadow:0 3px 8px -3px rgba(28,35,48,.4)}
+.pin.left .tag{left:auto;right:calc(100% + 9px)}
+.tag b{font:italic 400 15px/1.1 var(--serif);font-weight:400}
+.tag i{font:400 10px/1 var(--mono);font-style:normal;color:#e3d5b8}
+.pin.open .tag,.pin:hover .tag{display:flex}
+.ctr{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  display:grid;place-items:center;font:italic 400 13px/1 var(--serif);color:rgba(58,36,22,.55)}
+
+/* barra inferior */
+#bar{position:fixed;left:20px;bottom:14px;z-index:5;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(244,236,218,.94);box-shadow:0 0 0 1px rgba(28,35,48,.1),0 10px 24px -10px rgba(28,35,48,.5)}
+#bar button,#bar a{appearance:none;border:0;border-radius:999px;height:34px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--sans);text-decoration:none;background:var(--chip);color:var(--ink)}
+#bar button:hover,#bar a:hover{background:var(--rule)}
+#bar button.primary{background:var(--ink);color:#fff}
+#bar button.primary:hover{background:#463229}
+#bar button:disabled{opacity:.45;cursor:default}
+#hint{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:3;font:400 10.5px/1.2 var(--mono);color:var(--ink2);opacity:.75;white-space:nowrap;pointer-events:none}
+#lang{position:fixed;top:12px;right:12px;z-index:6;display:flex;padding:3px;border-radius:999px;background:rgba(244,236,218,.94);box-shadow:0 0 0 1px rgba(28,35,48,.1),0 8px 18px -10px rgba(28,35,48,.5)}
+#lang button{appearance:none;border:0;background:none;padding:8px 13px 9px;border-radius:999px;font:600 12px/1 var(--sans);color:var(--ink2)}
+#lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+@media (max-width:1100px) and (min-width:981px){
+  #hud{grid-template-columns:minmax(340px,420px) minmax(190px,220px) minmax(0,1fr)}
+  #stump{width:min(80vh,calc(100vw - 700px));min-width:440px}
+}
+@media (max-width:980px){
+  body{overflow:auto}
+  #hud{position:static;display:block;padding:10px;pointer-events:auto}
+  .list{display:none}
+  #stage{position:relative;inset:auto;height:min(92vw,70vh);margin-top:48px}
+  #stump{position:relative;right:auto;top:auto;transform:none;width:min(92vw,70vh);min-width:0}
+  .panel{margin:10px 0 70px;padding:16px}
+  #hint{display:none}
+  #bar{left:50%;transform:translateX(-50%)}
+}
+</style>
+</head>
+<body>
+<div id="stage"><div id="stump" aria-label="Tree stump seen from above, one ring per post"></div></div>
+
+<div id="lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="fr" aria-pressed="false">FR</button></div>
+
+<div id="hud">
+  <aside class="card panel" id="panel" aria-live="polite"></aside>
+  <nav class="list" aria-label="Posts"><span class="eyebrow" data-i18n="posts"></span><ol id="plist"></ol></nav>
+</div>
+
+<div id="bar">
+  <button id="prev" type="button"></button>
+  <button id="next" type="button" class="primary"></button>
+  <a id="mapLink" href="../map/index.html"></a>
+</div>
+<span id="hint" data-i18n="hint"></span>
+
+<script>
+(function () {
+  'use strict';
+  /* ======================================================================
+     TUS PUBLICACIONES  (edita aquí). Agrega una nueva al final del arreglo y aparece como un anillo nuevo
+     en el borde del tronco: las más antiguas quedan al centro, igual que en un árbol de verdad.
+     date: 'AAAA-MM-DD'. cats: etiquetas. link: ruta del post relativa a esta página.
+     ==================================================================== */
+  const L = (en, fr) => ({ en, fr });
+  const POSTS = [
+    { date: '2026-09-13', title: 'First Weeks as a Data Scientist', cats: ['personal', 'mds'],
+      desc: L('A personal post about starting the program, with my goals of learning and making friends.', 'Un article personnel sur le début du programme, avec mes objectifs : apprendre et me faire des amis.'),
+      link: '../posts/first-weeks/index.html' },
+    { date: '2026-09-24', title: 'How do monthly contributions affect long-term savings?', cats: ['Python', 'R', 'Simulation'],
+      desc: L('Simulates the balance after 10 years for monthly contributions of $100, $250 and $500.', 'Simule le solde après 10 ans pour des cotisations mensuelles de 100 $, 250 $ et 500 $.'),
+      link: '../posts/savings-simulation/index.html' },
+    { date: '2026-09-24', title: 'How does penguin body mass vary by species?', cats: ['Python', 'Data Analysis'],
+      desc: L('Compares body mass among Adelie, Chinstrap and Gentoo penguins.', 'Compare la masse corporelle des manchots Adélie, à jugulaire et papou.'),
+      link: '../posts/penguin-body-mass/index.html' },
+    { date: '2026-09-24', title: 'Do heavier penguins have longer flippers?', cats: ['R', 'Data Analysis'],
+      desc: L('Asks whether penguins with longer flippers also tend to weigh more, and whether that holds within each species.', 'Les manchots aux nageoires plus longues pèsent-ils plus, et est-ce vrai au sein de chaque espèce ?'),
+      link: '../posts/penguin-flippers/index.html' }
+  ];
+  const ALL = { en: 'https://itsluismario.github.io/blog.html', fr: 'https://itsluismario.github.io/blog.html' };
+  const UI = {
+    posts: L('Posts', 'Articles'), hint: L('Center = oldest post · outer rings = newest · click a ring marker', 'Centre = article le plus ancien · anneaux extérieurs = plus récents · cliquez sur un repère'),
+    prev: L('Older', 'Plus ancien'), next: L('Newer', 'Plus récent'), map: L('← Back to the map', '← Retour à la carte'),
+    read: L('Read the post', 'Lire l’article'), all: L('All posts', 'Tous les articles'), kind: L('Post', 'Article'),
+    ringOf: L('ring of', 'anneau sur'), published: L('Published', 'Publié'), topics: L('Topics', 'Sujets')
+  };
+  const ICONS = { 'Python': 'devicon-python-plain', 'R': 'devicon-r-original' };
+  let lang = 'en';
+  try { const sv = localStorage.getItem('lang'); lang = sv === 'fr' || sv === 'en' ? sv : (/^fr/i.test(navigator.language || '') ? 'fr' : 'en'); } catch (e) {}
+  const T = v => typeof v === 'string' ? v : (v[lang] || v.en);
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'fr' ? 'fr-CA' : 'en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+
+  /* orden: del más antiguo (centro) al más nuevo (borde). A igual fecha se respeta el orden del arreglo. */
+  POSTS.forEach((p, i) => p._i = i);
+  POSTS.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a._i - b._i);
+
+  /* ---- el tronco: anillos irregulares, como curvas de nivel ---- */
+  const N = Math.max(18, POSTS.length * 4 + 4), R0 = 46, SVGW = 1000, C = SVGW / 2;
+  const ringR = k => 0.045 + 0.865 * Math.pow(k / N, 0.92);                 // radio relativo del anillo k (0..N)
+  const wob = (k, th) => 1 + .045 * Math.sin(3 * th + k * .21) + .03 * Math.sin(5 * th + 1.3 + k * .13) + .018 * Math.sin(9 * th + 2.1 + k * .31);
+  const ptAt = (k, th, extra) => { const r = ringR(k) * (SVGW / 2 - 40) * wob(k, th) * (extra || 1); return [C + r * Math.cos(th), C + r * Math.sin(th)]; };
+  const pathOf = (k, extra) => { let d = ''; const S = 220; for (let s = 0; s <= S; s++) { const p = ptAt(k, s / S * Math.PI * 2, extra); d += (s ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } return d + 'Z'; };
+  const mix = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u));
+  const sapwood = [232, 199, 140], heart = [168, 104, 48];
+
+  function buildStump() {
+    let s = `<svg viewBox="0 0 ${SVGW} ${SVGW}" aria-hidden="true"><g class="ring-in" style="transform-origin:50% 50%">`;
+    s += `<path d="${pathOf(N, 1.045)}" fill="#3a2418"/>`;                                           // corteza
+    s += `<path d="${pathOf(N, 1.012)}" fill="#6b4a2a"/>`;
+    for (let k = N; k >= 1; k--) {
+      const u = 1 - k / N, col = mix(sapwood, heart, Math.pow(u, 1.15) * (k % 2 ? 1 : .9));
+      s += `<path d="${pathOf(k)}" fill="rgb(${col})" stroke="rgba(58,36,22,${k % 4 ? .28 : .5})" stroke-width="${k % 4 ? 1 : 1.6}"/>`;
+    }
+    for (const a of [.35, 2.2, 4.1]) {                                                              // grietas radiales
+      const p1 = ptAt(N - 1, a), p2 = ptAt(Math.round(N * .42), a + .05);
+      s += `<path d="M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}L${((p1[0] + p2[0]) / 2 + 8).toFixed(1)} ${((p1[1] + p2[1]) / 2 - 6).toFixed(1)}L${p2[0].toFixed(1)} ${p2[1].toFixed(1)}" fill="none" stroke="rgba(40,22,12,.55)" stroke-width="2.2" stroke-linecap="round"/>`;
+    }
+    s += `<path id="hiring" d="" fill="none" stroke="#b5501c" stroke-width="5" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(181,80,28,.6))"/>`;
+    s += `<circle cx="${C}" cy="${C}" r="7" fill="#7a4a22"/></g></svg>`;
+    $('stump').innerHTML = s;
+  }
+
+  /* posición de cada publicación: sobre su propio anillo */
+  const place = POSTS.map((p, i) => { const k = Math.round((i + 1) / (POSTS.length + 1) * (N - 3)) + 2, th = -Math.PI / 2 + i * 2.399963, pt = ptAt(k, th); return { k, th, x: pt[0] / SVGW * 100, y: pt[1] / SVGW * 100 }; });
+
+  let cur = POSTS.length - 1;                                                                      // abre la más reciente
+  function buildPins() {
+    $('stump').querySelectorAll('.pin').forEach(n => n.remove());
+    POSTS.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pin' + (Math.cos(place[i].th) > 0 ? ' left' : ''); b.dataset.i = i;
+      b.style.setProperty('--x', place[i].x + '%'); b.style.setProperty('--y', place[i].y + '%');
+      b.innerHTML = `<span>${i + 1}</span><span class="tag"><b>${esc(p.title.length > 34 ? p.title.slice(0, 32) + '…' : p.title)}</b><i>${fmtDate(p.date)}</i></span>`;
+      b.setAttribute('aria-label', `${i + 1}. ${p.title}, ${fmtDate(p.date)}`);
+      b.addEventListener('click', () => go(i));
+      $('stump').appendChild(b);
+    });
+  }
+
+  function renderPanel() {
+    const p = POSTS[cur], n = String(cur + 1).padStart(2, '0');
+    let h = `<article class="st"><p class="eyebrow"><span class="kind">${esc(T(UI.kind))}</span><span>${n} / ${String(POSTS.length).padStart(2, '0')}</span><span>${fmtDate(p.date)}</span></p>`;
+    h += `<h2>${esc(p.title)}</h2><p class="lead">${esc(T(p.desc))}</p>`;
+    h += `<ul class="meta"><li><b>${cur + 1}</b><span>${esc(T(UI.ringOf))} ${POSTS.length}</span></li><li><b>${new Date(p.date + 'T12:00:00').getFullYear()}</b><span>${esc(T(UI.published))}</span></li></ul>`;
+    h += `<div class="group"><h3>${esc(T(UI.topics))}</h3><div class="chips">${p.cats.map(c => `<span class="chip">${ICONS[c] ? `<i class="${ICONS[c]}" aria-hidden="true"></i>` : ''}${esc(c)}</span>`).join('')}</div></div>`;
+    h += `<div class="links"><a class="lnk" href="${esc(p.link)}">${esc(T(UI.read))}<span aria-hidden="true">↗</span></a><a class="lnk alt" href="${esc(T(ALL))}">${esc(T(UI.all))}</a></div></article>`;
+    $('panel').innerHTML = h; $('panel').scrollTop = 0;
+  }
+  function renderList() {
+    $('plist').innerHTML = POSTS.map((p, i) => ({ p, i })).reverse().map(({ p, i }) => `<li class="${i === cur ? 'cur' : ''}"><button type="button" data-i="${i}"><span class="n">${i + 1}</span><span>${esc(p.title)}<small>${fmtDate(p.date)}</small></span></button></li>`).join('');
+    $('plist').querySelectorAll('button').forEach(b => b.addEventListener('click', () => go(+b.dataset.i)));
+  }
+  function mark() {
+    $('hiring').setAttribute('d', pathOf(place[cur].k));
+    document.querySelectorAll('.pin').forEach(b => b.classList.toggle('open', +b.dataset.i === cur));
+    $('prev').disabled = cur === 0; $('next').disabled = cur === POSTS.length - 1;
+  }
+  function go(i) { cur = Math.max(0, Math.min(POSTS.length - 1, i)); renderPanel(); renderList(); mark(); }
+  function setLang(l) {
+    lang = l; try { localStorage.setItem('lang', l); } catch (e) {}
+    document.documentElement.lang = l;
+    document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = T(UI[e.dataset.i18n]); });
+    document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === l)));
+    $('prev').textContent = '← ' + T(UI.prev); $('next').textContent = T(UI.next) + ' →'; $('mapLink').textContent = T(UI.map);
+    buildPins(); renderPanel(); renderList(); mark();
+  }
+  document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
+  $('prev').addEventListener('click', () => go(cur - 1)); $('next').addEventListener('click', () => go(cur + 1));
+  window.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(cur - 1); if (e.key === 'ArrowRight') go(cur + 1); });
+
+  buildStump(); setLang(lang);
+})();
+</script>
+</body>
+</html>
