@@ -1,14 +1,13 @@
 project:
   type: website
   output-dir: docs
-  resources:
-    - cv/index.html
 
 website:
+  title: "Luis Mario"
   navbar:
     left:
-      - href: cv/index.html
-        text: CV
+      - href: index.qmd
+        text: Home
       - href: about.qmd
         text: About
       - href: blog.qmd
