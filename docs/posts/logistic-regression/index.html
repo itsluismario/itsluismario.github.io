@@ -148,6 +148,10 @@ ul.task-list li input[type="checkbox"] {
 #lr h3,#lr h4 em,#lr h3 em{font-style:normal}
 #lr h3{font-size:1.4rem;margin-top:1.8rem}
 #lr h4{font-size:1.2rem}
+#lr .sl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr) 92px;gap:10px;align-items:center;margin:6px 0}
+#lr .sl b{text-align:right;font-variant-numeric:tabular-nums}
+#lr select{font:inherit;font-size:1.15rem}
+@container (max-width:520px){#lr .sl{grid-template-columns:minmax(0,1fr) 92px}#lr .sl span{grid-column:1/-1}}
 #lr .lrs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0;min-width:0;color:var(--ink)}
 #lr .f{background:var(--soft);border-radius:8px;padding:12px;font-family:Cambria,Georgia,serif;font-size:1.3rem;overflow-x:auto;margin:10px 0;color:var(--ink)}
 #lr .q{display:inline-block;vertical-align:middle;text-align:center;margin:0 4px}
@@ -189,10 +193,11 @@ ul.task-list li input[type="checkbox"] {
 <div id="lr">
 <section id="the-idea-in-one-read-why-it-works" class="level2">
 <h2 class="anchored" data-anchor-id="the-idea-in-one-read-why-it-works">The idea in one read: why it works</h2>
-<p>If you remember only one thing: logistic regression <strong>assumes that the log-odds between classes (the logarithm of how likely one class is compared with another) are a linear function of the features</strong>. Everything else (softmax, cross-entropy, the gradient) follows from that decision.</p>
+<p>If you remember only one thing: logistic regression <strong>assumes that the log-odds between classes (the logarithm of how likely one class is compared with another) are a linear function of the features</strong>. Everything else (softmax, cross-entropy, the gradient) follows from that decision. Every idea below has a live widget: move the sliders and see it work.</p>
 <section id="start-with-something-we-know-how-to-do-a-weighted-sum" class="level3">
 <h3 class="anchored" data-anchor-id="start-with-something-we-know-how-to-do-a-weighted-sum">1. Start with something we know how to do: a weighted sum</h3>
 <p>A line or a plane is the simplest thing you can fit. Each feature pushes for or against a class with a weight: z<sub>k</sub> = w<sub>k</sub>·x + b<sub>k</sub>. The problem is that z can be anything, from −∞ to +∞, and a probability must be between 0 and 1.</p>
+<div class="lrs" id="a1"></div>
 </section>
 <section id="the-trick-z-are-log-odds-not-probabilities" class="level3">
 <h3 class="anchored" data-anchor-id="the-trick-z-are-log-odds-not-probabilities">2. The trick: z are log-odds, not probabilities</h3>
@@ -201,30 +206,36 @@ ul.task-list li input[type="checkbox"] {
 <p>In other words, the sigmoid is not decoration: it is the inverse of the log-odds. With 7 classes the same thing happens, comparing two classes at a time: the difference between their scores is the log-odds of one against the other:</p>
 <div class="f">log <span class="q"><span>p<sub>k</sub></span><span>p<sub>j</sub></span></span> = z<sub>k</sub> − z<sub>j</sub></div>
 <p>That is where softmax comes from: the only way to share out probabilities that sum to 1 and respects that rule. The exponential guarantees everything is positive, and dividing by the sum guarantees they add up to 1. The scores matter only through their differences; adding the same amount to all of them changes nothing.</p>
+<div class="lrs" id="a2"></div>
 </section>
 <section id="why-this-error-function-and-not-another" class="level3">
 <h3 class="anchored" data-anchor-id="why-this-error-function-and-not-another">3. Why this error function and not another</h3>
 <p>We want weights that make what we actually observed as likely as possible. If the examples are independent, the probability of all of them is the product of p<sub>i, y<sub>i</sub></sub>. Taking the log turns the product into a sum, and a minus sign turns it into something to minimize:</p>
 <div class="f">J = − <span class="q"><span>1</span><span>N</span></span> Σ<sub>i</sub> log p<sub>i, y<sub>i</sub></sub></div>
 <p>That is the cross-entropy, and it is exactly <strong>maximum likelihood</strong>. It also punishes well: being wrong with great confidence (p close to 0) costs a lot, and being right with confidence costs almost nothing.</p>
+<div class="lrs" id="a3"></div>
 </section>
 <section id="why-learning-is-so-clean" class="level3">
 <h3 class="anchored" data-anchor-id="why-learning-is-so-clean">4. Why learning is so clean</h3>
 <p>When you differentiate softmax together with cross-entropy, everything simplifies and you get the most intuitive gradient possible:</p>
 <div class="f">∂J/∂w<sub>k</sub> = <span class="q"><span>1</span><span>N</span></span> Σ<sub>i</sub> (p<sub>ik</sub> − 1[y<sub>i</sub>=k]) x<sub>i</sub></div>
 <p>Read it as: <strong>error = what I predicted − what it was</strong>, multiplied by the feature. If I gave too much probability to class k, its weights move against x; if I gave too little, they move in favor. And J is <strong>convex</strong>: it has a single valley, so gradient descent does not get stuck in false local minima (with a reasonable learning rate).</p>
+<div class="lrs" id="a4"></div>
 </section>
 <section id="what-l2-regularization-is-for" class="level3">
 <h3 class="anchored" data-anchor-id="what-l2-regularization-is-for">5. What L2 regularization is for</h3>
 <p>If the classes can be separated, the weights could grow without end to make the probabilities more and more extreme. The term ‖w‖² punishes large weights and keeps the model cautious. It is equivalent to assuming beforehand that the weights are small (a Gaussian prior). A small C means more caution; a large C, more freedom.</p>
+<div class="lrs" id="a5"></div>
 </section>
 <section id="why-the-boundaries-are-straight-lines" class="level3">
 <h3 class="anchored" data-anchor-id="why-the-boundaries-are-straight-lines">6. Why the boundaries are straight lines</h3>
 <p>Two classes tie when z<sub>k</sub> = z<sub>j</sub>, that is, (w<sub>k</sub> − w<sub>j</sub>)·x + (b<sub>k</sub> − b<sub>j</sub>) = 0. That is a line (a plane in more dimensions). That is the limit of the model, and also the reason it is easy to interpret and train.</p>
+<div class="lrs" id="a6"></div>
 </section>
 <section id="why-evaluate-with-macro-f1" class="level3">
 <h3 class="anchored" data-anchor-id="why-evaluate-with-macro-f1">7. Why evaluate with macro F1</h3>
 <p>Accuracy counts total hits, so one huge class dominates the result. The F1 of each class is the harmonic mean of precision and recall: if either of them is bad, F1 drops, and it cannot be compensated by the other. Macro F1 averages the 7 classes with the same weight, so a small class that is badly classified shows up just as much as a large one.</p>
+<div class="lrs" id="a7"></div>
 </section>
 <section id="an-example-with-numbers-3-classes" class="level3">
 <h3 class="anchored" data-anchor-id="an-example-with-numbers-3-classes">An example with numbers (3 classes)</h3>
@@ -233,6 +244,7 @@ ul.task-list li input[type="checkbox"] {
 <p>Check of the central idea: log(p<sub>1</sub>/p<sub>2</sub>) = log(0.665/0.245) = 1 = z<sub>1</sub> − z<sub>2</sub>. The loss only looks at the probability of the true class, and the gradient is predicted minus actual:</p>
 <div class="f">loss = −log(0.245) = 1.41<br>p − y = (0.665, 0.245 − 1, 0.090) = (0.665, −0.755, 0.090)</div>
 <p>Reading: the weights of classes 1 and 3 go down (I gave probability to the wrong classes) and those of class 2 go up (I gave too little to the correct one). That is all of the learning, repeated many times.</p>
+<div class="lrs" id="a8"></div>
 </section>
 <section id="summary-to-remember" class="level3">
 <h3 class="anchored" data-anchor-id="summary-to-remember">Summary to remember</h3>
@@ -393,6 +405,64 @@ let down=false;const move=e=>{const r=cv.getBoundingClientRect(),cl=v=>Math.max(
 cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);move(e)};cv.onpointermove=e=>down&&move(e);cv.onpointerup=cv.onpointercancel=()=>down=false;
 make();render();
 })();
+// ---- live widgets: one per key idea
+const sl=(id,lab,min,max,st,v)=>`<label class="sl"><span>${lab}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"><b id="${id}v"></b></label>`;
+const gv=id=>+$(id).value,put=(id,t)=>{$(id+'v').textContent=t};
+const bind=(ids,fn)=>{ids.forEach(i=>$(i).addEventListener('input',fn));fn()};
+const SV='style="max-width:560px" role="img"';
+// 1. weighted sum
+$('a1').innerHTML=`<p class="m"><b>Try it:</b> move the feature, the weight and the bias. The score z can be any number, so it is not a probability yet.</p>`+sl('a1x','feature x',-3,3,.1,1)+sl('a1w','weight w',-4,4,.1,1.5)+sl('a1b','bias b',-4,4,.1,.5)+`<div class="f" id="a1o"></div><svg id="a1s" viewBox="-16 0 352 60" width="100%" ${SV} aria-label="number line for z"></svg>`;
+bind(['a1x','a1w','a1b'],()=>{const x=gv('a1x'),w=gv('a1w'),b=gv('a1b'),z=w*x+b,X=v=>(v+12)/24*320,zc=Math.max(-12,Math.min(12,z));
+put('a1x',x.toFixed(1));put('a1w',w.toFixed(1));put('a1b',b.toFixed(1));
+$('a1o').innerHTML=`z = w·x + b = ${w.toFixed(1)}·${x.toFixed(1)} + ${b.toFixed(1)} = <b>${z.toFixed(2)}</b><br>${z>=0&&z<=1?'It happens to fall between 0 and 1, but nothing forces it to.':'It is outside 0…1, so it cannot be a probability.'}`;
+$('a1s').innerHTML=`<rect x="${X(0)}" y="14" width="${X(1)-X(0)}" height="22" fill="var(--ac)" opacity=".4"/><line x1="0" x2="320" y1="25" y2="25" stroke="var(--mut)"/>`+[-12,-6,0,6,12].map(v=>`<text x="${X(v)}" y="54" font-size="11" text-anchor="middle" fill="var(--mut)">${v}</text>`).join('')+`<circle cx="${X(zc)}" cy="25" r="6" fill="var(--ink)"/><text x="${X(0.5)}" y="10" font-size="11" text-anchor="middle" fill="var(--ac)">probabilities live in this box (0 to 1)</text>`});
+// 2. log-odds
+$('a2').innerHTML=`<p class="m"><b>Try it:</b> pick a probability and see its odds and log-odds. Log-odds can be any real number, which is why a line can model them.</p>`+sl('a2p','probability p',.01,.99,.01,.8)+`<div class="f" id="a2o"></div><svg id="a2s" viewBox="0 0 320 170" width="100%" ${SV} aria-label="log-odds against probability"></svg>`;
+bind(['a2p'],()=>{const p=gv('a2p'),od=p/(1-p),lo=Math.log(od);put('a2p',p.toFixed(2));
+$('a2o').innerHTML=`odds = p / (1 − p) = ${od.toFixed(2)} (the class is ${od.toFixed(2)} times as likely as its opposite)<br>log-odds z = log(${od.toFixed(2)}) = <b>${lo.toFixed(2)}</b><br>back with the sigmoid: 1 / (1 + e<sup>−${lo.toFixed(2)}</sup>) = <b>${sig(lo).toFixed(2)}</b>`;
+const X=v=>20+v*280,Y=z=>85-z*14;let d='';for(let v=.007;v<.9931;v+=.01)d+=(d?'L':'M')+X(v)+' '+Y(Math.log(v/(1-v)));
+$('a2s').innerHTML=`<line x1="20" x2="300" y1="85" y2="85" stroke="var(--line)"/><path d="${d}" stroke="var(--ac)" stroke-width="2.5" fill="none"/><circle cx="${X(p)}" cy="${Y(lo)}" r="5" fill="var(--ink)"/><text x="20" y="165" font-size="11" fill="var(--mut)">p = 0</text><text x="300" y="165" font-size="11" text-anchor="end" fill="var(--mut)">p = 1</text><text x="24" y="14" font-size="11" fill="var(--mut)">z = log-odds</text>`});
+// 3. cross-entropy / likelihood
+const A3=['a3a','a3b','a3c'];
+$('a3').innerHTML=`<p class="m"><b>Try it:</b> each slider is the probability the model gave to the <i>correct</i> class of one example. Watch the likelihood and the loss move in opposite directions.</p>`+sl('a3a','example 1',.02,1,.01,.9)+sl('a3b','example 2',.02,1,.01,.6)+sl('a3c','example 3',.02,1,.01,.1)+`<div class="f" id="a3o"></div><svg id="a3s" viewBox="0 0 320 170" width="100%" ${SV} aria-label="loss against probability"></svg>`;
+bind(A3,()=>{const ps=A3.map(gv);ps.forEach((p,i)=>put(A3[i],p.toFixed(2)));
+const prod=ps.reduce((a,b)=>a*b,1),J=-ps.reduce((a,p)=>a+Math.log(p),0)/3,t=ps.map(p=>p.toFixed(2));
+$('a3o').innerHTML=`likelihood = ${t.join(' × ')} = <b>${prod.toFixed(3)}</b> (higher is better)<br>loss J = −(log ${t.join(' + log ')}) / 3 = <b>${J.toFixed(3)}</b> (lower is better)<br>Check: e<sup>−3J</sup> = ${Math.exp(-3*J).toFixed(3)}, the same likelihood. Maximizing one is minimizing the other.<br>${Math.min(...ps)<.2?'One example got a very low probability and it dominates the loss.':'No example is badly wrong.'}`;
+const X=v=>20+v*280,Y=l=>150-l*34;let d='';for(let v=.02;v<=1.001;v+=.01)d+=(d?'L':'M')+X(v)+' '+Y(Math.min(4,-Math.log(v)));
+$('a3s').innerHTML=`<path d="${d}" stroke="var(--ac)" stroke-width="2.5" fill="none"/>`+ps.map((p,i)=>`<circle cx="${X(p)}" cy="${Y(-Math.log(p))}" r="5" fill="${['#e6554d','#3faa55','#4a6fe3'][i]}"/>`).join('')+`<text x="120" y="22" font-size="11" fill="var(--mut)">loss = −log p</text><text x="300" y="166" font-size="11" text-anchor="end" fill="var(--mut)">p of the correct class →</text>`});
+// 4. gradient p - y
+const opt=n=>[0,1,2].map(k=>`<option value="${k}"${k===n?' selected':''}>${k+1}</option>`).join('');
+$('a4').innerHTML=`<p class="m"><b>Try it:</b> set the scores and the true class. The bars are p − y, the error that drives learning. Press "Take 1 step" and watch it shrink. (To keep it simple the step moves the scores directly; in the real model it moves the weights.)</p>`+[0,1,2].map(k=>sl('a4z'+k,`score z<sub>${k+1}</sub>`,-4,4,.1,[1,0,-1][k])).join('')+`<label>True class: <select id="a4t">${opt(1)}</select></label> <button id="a4s">Take 1 step</button><button id="a4r">Reset</button><div id="a4o"></div>`;
+const a4=()=>{const z=[0,1,2].map(k=>gv('a4z'+k)),t=+$('a4t').value,p=softmax(z),e=p.map((v,k)=>v-(k===t?1:0));z.forEach((v,k)=>put('a4z'+k,v.toFixed(1)));
+$('a4o').innerHTML=[0,1,2].map(k=>`<div class="mr" style="grid-template-columns:46px minmax(0,1fr) minmax(130px,auto);cursor:default"><b style="color:${C[k]}">● ${k+1}</b><div class="mt"><i style="width:${Math.abs(e[k])*100}%;background:${e[k]>0?'#d36a3f':'#4aa37a'}"></i></div><span>p ${p[k].toFixed(3)} − y ${k===t?1:0} = <b>${e[k].toFixed(3)}</b></span></div>`).join('')+`<div class="f">loss = −log(${p[t].toFixed(3)}) = <b>${(-Math.log(p[t])).toFixed(3)}</b><br>Orange: the score was too high, it goes down. Green: too low, it goes up.</div>`;return{z,e}};
+bind(['a4z0','a4z1','a4z2','a4t'],a4);
+$('a4s').onclick=()=>{const{z,e}=a4();z.forEach((v,k)=>{$('a4z'+k).value=Math.max(-4,Math.min(4,v-e[k]))});a4()};
+$('a4r').onclick=()=>{[1,0,-1].forEach((v,k)=>$('a4z'+k).value=v);$('a4t').value=1;a4()};
+// 5. L2 regularization
+const XS=[-2,-1.2,1.2,2],YS=[-1,-1,1,1];
+$('a5').innerHTML=`<p class="m"><b>Try it:</b> these 4 points can be separated perfectly. Move C, the freedom the weight gets. Small C keeps the curve gentle; large C lets the weight explode.</p>`+sl('a5c','log₁₀ C',-2,3,.1,0)+`<div class="f" id="a5o"></div><svg id="a5s" viewBox="0 0 320 150" width="100%" ${SV} aria-label="fitted sigmoid"></svg>`;
+bind(['a5c'],()=>{const Cc=Math.pow(10,gv('a5c'));put('a5c','C = '+(Cc<10?Cc.toFixed(2):Cc.toFixed(0)));
+let w=0;for(let i=0;i<80;i++){let g=w/(Cc*4),h=1/(Cc*4);XS.forEach((x,j)=>{const q=sig(-YS[j]*w*x);g+=-YS[j]*x*q/4;h+=x*x*q*(1-q)/4});w-=Math.max(-3,Math.min(3,g/h))}
+$('a5o').innerHTML=`fitted weight w = <b>${w.toFixed(2)}</b>, penalty w² = ${(w*w).toFixed(1)}<br>probability given to the correct class: ${XS.map((x,j)=>sig(YS[j]*w*x).toFixed(3)).join(', ')}<br>${w>3?'The curve is almost a step and the probabilities are extreme: overconfidence.':w<1?'Very cautious: the probabilities stay near 0.5.':'A reasonable middle: confident, but not extreme.'}`;
+const X=v=>160+v*50,Y=p=>130-p*110;let d='';for(let v=-3;v<=3.001;v+=.1)d+=(d?'L':'M')+X(v)+' '+Y(sig(w*v));
+$('a5s').innerHTML=`<line x1="10" x2="310" y1="130" y2="130" stroke="var(--line)"/><path d="${d}" stroke="var(--ac)" stroke-width="2.5" fill="none"/>`+XS.map((x,j)=>`<circle cx="${X(x)}" cy="${Y(YS[j]>0?1:0)}" r="5" fill="${YS[j]>0?'#4a6fe3':'#e6554d'}"/>`).join('')});
+// 6. straight boundaries
+$('a6').innerHTML=`<p class="m"><b>Try it:</b> two classes tie where their scores are equal. Rotate and shift the line: the boundary is always straight.</p>`+sl('a6a','angle of w<sub>k</sub> − w<sub>j</sub>',0,355,5,35)+sl('a6d','offset b<sub>k</sub> − b<sub>j</sub>',-1,1,.05,0)+`<canvas id="a6c" width="300" height="300" style="width:100%;max-width:300px;border-radius:8px;display:block;margin:8px auto"></canvas><div class="f" id="a6o"></div>`;
+bind(['a6a','a6d'],()=>{const A=gv('a6a'),a=A*Math.PI/180,d=gv('a6d'),cx=Math.cos(a),sy=Math.sin(a);put('a6a',A+'°');put('a6d',d.toFixed(2));
+const c=$('a6c').getContext('2d'),X=v=>(v+1.2)/2.4*300,Y=v=>300-X(v);
+for(let i=0;i<300;i+=5)for(let j=0;j<300;j+=5){const x=(i+2.5)/300*2.4-1.2,y=1.2-(j+2.5)/300*2.4;c.fillStyle=(cx*x+sy*y+d>0)?'#e6554d66':'#4a6fe366';c.fillRect(i,j,5,5)}
+const bx=-d*cx,by=-d*sy;c.strokeStyle='#2b1d15';c.lineWidth=2;c.beginPath();c.moveTo(X(bx+3*sy),Y(by-3*cx));c.lineTo(X(bx-3*sy),Y(by+3*cx));c.stroke();
+$('a6o').innerHTML=`z<sub>k</sub> − z<sub>j</sub> = ${cx.toFixed(2)}·x₁ + ${sy.toFixed(2)}·x₂ + ${d.toFixed(2)} = 0<br>Red side: class k wins. Blue side: class j wins. The black line is the tie, and it is always straight.`});
+// 7. accuracy vs macro F1
+$('a7').innerHTML=`<p class="m"><b>Try it:</b> a big class of 500 examples that the model always gets right, and a small class. Lower the recall of the small class and compare accuracy with macro F1.</p>`+sl('a7n','small class size',5,100,5,10)+sl('a7r','small class recall',0,100,5,20)+`<div id="a7o"></div>`;
+bind(['a7n','a7r'],()=>{const n=gv('a7n'),tp=Math.round(n*gv('a7r')/100),r=tp/n;put('a7n',n);put('a7r',Math.round(r*100)+'%');
+const fn=n-tp,Pb=500/(500+fn),Fb=2*Pb/(Pb+1),Fs=tp>0?2*r/(r+1):0,mac=(Fb+Fs)/2,acc=(500+tp)/(500+n),wf=(500*Fb+n*Fs)/(500+n);
+$('a7o').innerHTML=[['Accuracy',acc,'#4a6fe3'],['Weighted F1',wf,'#f09a2a'],['Macro F1',mac,'#e6554d']].map(b=>`<div class="mr" style="grid-template-columns:120px minmax(0,1fr) 56px;cursor:default"><b>${b[0]}</b><div class="mt"><i style="width:${b[1]*100}%;background:${b[2]}"></i></div><span>${b[1].toFixed(3)}</span></div>`).join('')+`<div class="f">F1 big class = ${Fb.toFixed(3)} · F1 small class = ${Fs.toFixed(3)}<br>Macro F1 = (${Fb.toFixed(3)} + ${Fs.toFixed(3)}) / 2 = <b>${mac.toFixed(3)}</b></div>`});
+// 8. the worked example, with your own numbers
+const A8=['a8z0','a8z1','a8z2'];
+$('a8').innerHTML=`<p class="m"><b>Try it:</b> change the scores and the true class and follow the same calculation.</p>`+[0,1,2].map(k=>sl('a8z'+k,`score z<sub>${k+1}</sub>`,-4,4,.1,[2,1,0][k])).join('')+`<label>True class: <select id="a8t">${opt(1)}</select></label><div class="f" id="a8o"></div>`;
+bind([...A8,'a8t'],()=>{const z=A8.map(gv),t=+$('a8t').value,ez=z.map(Math.exp),s=ez.reduce((a,b)=>a+b),p=ez.map(v=>v/s),f2=v=>v.toFixed(2),f3=v=>v.toFixed(3);z.forEach((v,k)=>put(A8[k],v.toFixed(1)));
+$('a8o').innerHTML=`e<sup>z</sup> = (${ez.map(f2).join(', ')}) → sum = ${f2(s)} → p = (${p.map(f3).join(', ')})<br>Check: log(p₁/p₂) = ${f2(Math.log(p[0]/p[1]))} = z₁ − z₂ = ${f2(z[0]-z[1])}<br>loss = −log(${f3(p[t])}) = <b>${f2(-Math.log(p[t]))}</b><br>p − y = (${p.map((v,k)=>f3(v-(k===t?1:0))).join(', ')})`});
 })();
 </script>
 
