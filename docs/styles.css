@@ -30,21 +30,6 @@ a:hover{color:var(--red);text-decoration-color:var(--red)}
 a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* ---------- barra superior ---------- */
-#quarto-header .navbar{
-  background:rgba(244,236,218,.92)!important; -webkit-backdrop-filter:blur(14px) saturate(1.15); backdrop-filter:blur(14px) saturate(1.15);
-  border-bottom:1px solid rgba(28,35,48,.1); box-shadow:0 10px 24px -18px rgba(28,35,48,.55);
-}
-.navbar .navbar-title,.navbar .navbar-brand{font-family:var(--serif);font-style:italic;font-size:1.45rem;font-weight:400;color:var(--ink)!important}
-.navbar .nav-link,.navbar .menu-text{font:600 12.5px/1 var(--sans);letter-spacing:.02em;color:var(--ink2)!important}
-.navbar .nav-link{border-radius:999px;padding:.55rem .95rem!important;margin:0 2px}
-.navbar .nav-link:hover{background:var(--chip);color:var(--ink)!important}
-.navbar .nav-link.active{background:var(--ink);color:#fff!important}
-.navbar .nav-link.active .menu-text{color:#fff!important}
-.navbar-toggler{border-color:rgba(28,35,48,.25)}
-.navbar-toggler-icon{filter:invert(1) brightness(.3)}
-.navbar .bi,.quarto-search-button .bi{color:var(--ink2)!important}
-
 /* ---------- lista del blog ---------- */
 .quarto-listing-default .quarto-post{
   background:rgba(255,250,238,.92); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
@@ -117,7 +102,6 @@ hr{border-color:var(--rule);opacity:1}
 .nav-footer{border-top:0!important;color:var(--ink3);font:400 12px/1.4 var(--mono)}
 
 /* ---------- sin navbar: solo la barra de botones (como la del mapa) ---------- */
-#quarto-header,.navbar{display:none!important}
 body{padding-top:0!important}
 #quarto-content{padding-top:0!important}
 #sitebar{position:relative;width:max-content;max-width:calc(100% - 24px);margin:12px 0 0 16px;z-index:1030;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(244,236,218,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(28,35,48,.1),0 10px 24px -10px rgba(28,35,48,.5)}
