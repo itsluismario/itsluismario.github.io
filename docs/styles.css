@@ -1,1 +1,128 @@
-/* css styles */
+/* Estilo del sitio Quarto: el mismo del mapa del CV (hoja crema, tarjetas translúcidas, paleta Dark Autumn,
+   serif cursiva + sans + mono). Se aplica a Blog, posts y About. */
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@1&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+:root{
+  --paper:#f4ecda; --card:#fffaf0; --ink:#2b1d15; --ink2:#6a5646; --ink3:#7a6858;
+  --rule:#e6dac2; --chip:#efe4cc; --red:#b5501c; --red-ink:#8f3a14; --mustard:#a8740f; --plum:#5a1f3a;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+
+/* ---------- base ---------- */
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans); font-size:16px; line-height:1.6; color:var(--ink);
+  background:#e9dcc0 radial-gradient(circle,rgba(58,36,22,.16) 1px,transparent 1.3px) 0 0/34px 34px fixed;
+  -webkit-font-smoothing:antialiased;
+}
+body.quarto-light, body{--bs-body-bg:transparent;--bs-body-color:var(--ink)}
+h1,h2,h3,h4,h5,h6{color:var(--ink)}
+h1,.title,.quarto-title h1.title{font-family:var(--serif)!important;font-style:italic;font-weight:400!important;letter-spacing:0;line-height:1.08;text-wrap:balance}
+h2,h3,h4{font-family:var(--sans);font-weight:600;letter-spacing:-.005em}
+h2{font-size:1.45rem;border-bottom:1px solid var(--rule);padding-bottom:.35rem;margin-top:2rem}
+h3{font-size:1.15rem}
+.quarto-title h1.title{font-size:clamp(34px,4.4vw,52px)}
+a{color:var(--red-ink);text-decoration-color:rgba(181,80,28,.45);text-underline-offset:3px}
+a:hover{color:var(--red);text-decoration-color:var(--red)}
+::selection{background:rgba(181,80,28,.25)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- barra superior ---------- */
+#quarto-header .navbar{
+  background:rgba(244,236,218,.92)!important; -webkit-backdrop-filter:blur(14px) saturate(1.15); backdrop-filter:blur(14px) saturate(1.15);
+  border-bottom:1px solid rgba(28,35,48,.1); box-shadow:0 10px 24px -18px rgba(28,35,48,.55);
+}
+.navbar .navbar-title,.navbar .navbar-brand{font-family:var(--serif);font-style:italic;font-size:1.45rem;font-weight:400;color:var(--ink)!important}
+.navbar .nav-link,.navbar .menu-text{font:600 12.5px/1 var(--sans);letter-spacing:.02em;color:var(--ink2)!important}
+.navbar .nav-link{border-radius:999px;padding:.55rem .95rem!important;margin:0 2px}
+.navbar .nav-link:hover{background:var(--chip);color:var(--ink)!important}
+.navbar .nav-link.active{background:var(--ink);color:#fff!important}
+.navbar .nav-link.active .menu-text{color:#fff!important}
+.navbar-toggler{border-color:rgba(28,35,48,.25)}
+.navbar-toggler-icon{filter:invert(1) brightness(.3)}
+.navbar .bi,.quarto-search-button .bi{color:var(--ink2)!important}
+
+/* ---------- lista del blog ---------- */
+.quarto-listing-default .quarto-post{
+  background:rgba(255,250,238,.92); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  border:0!important; border-radius:12px; padding:18px 20px!important; margin:0 0 14px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),0 0 0 1px rgba(28,35,48,.08),0 20px 44px -22px rgba(10,16,30,.55);
+  transition:transform .2s,box-shadow .2s;
+}
+.quarto-listing-default .quarto-post:hover{transform:translateY(-2px)}
+.quarto-listing-default .listing-title,.quarto-listing-default .listing-title a{
+  font-family:var(--serif)!important;font-style:italic;font-weight:400!important;font-size:1.75rem;line-height:1.12;color:var(--ink)!important;text-decoration:none;border:0}
+.quarto-listing-default .listing-title a:hover{color:var(--red-ink)!important}
+.quarto-listing-default .listing-description,.quarto-listing-default .listing-description a{color:var(--ink2)!important;font-size:.98rem;text-decoration:none}
+.quarto-listing-default .listing-date,.quarto-listing-default .listing-author{font:400 12px/1.4 var(--mono)!important;color:var(--ink3)!important}
+.quarto-listing-default .thumbnail{border-radius:10px;overflow:hidden}
+.quarto-listing-default .thumbnail-image,.quarto-listing-default .card-img{border-radius:10px;object-fit:cover}
+.quarto-listing-default .listing-categories{margin:.5rem 0 .6rem}
+.listing-category,.quarto-category,.category{
+  display:inline-block;background:var(--chip)!important;color:var(--ink)!important;border:0!important;border-radius:7px!important;
+  padding:3px 9px 4px!important;margin:0 6px 6px 0!important;font:400 12.5px/1.2 var(--mono)!important;text-transform:none!important;letter-spacing:0!important;cursor:pointer}
+.listing-category:hover,.category:hover{background:var(--rule)!important}
+.quarto-listing-category-title{font:600 11px/1 var(--sans)!important;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)!important;margin-bottom:10px}
+.quarto-listing-category .category.active,.quarto-listing-category .category.selected{background:var(--ink)!important;color:#fff!important}
+.quarto-category-count{color:var(--ink3)}
+
+/* botón hacia el tronco */
+.rings-cta{margin:.4rem 0 1.4rem}
+.rings-cta a{display:inline-flex;align-items:center;gap:8px;padding:10px 18px 11px;border-radius:999px;background:var(--ink);color:#fff!important;font:600 13px/1 var(--sans);text-decoration:none}
+.rings-cta a:hover{background:#463229}
+
+/* ---------- posts y About: el cuerpo en una tarjeta ---------- */
+body:not(:has(.quarto-listing)) main.content{
+  background:rgba(255,250,238,.92); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  border-radius:12px; padding:26px 32px 30px; margin-top:1rem; margin-bottom:2rem;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),0 0 0 1px rgba(28,35,48,.08),0 20px 44px -22px rgba(10,16,30,.55);
+}
+@media (max-width:767px){body:not(:has(.quarto-listing)) main.content{padding:18px 16px 22px}}
+.quarto-title-meta{font:400 12.5px/1.5 var(--mono);color:var(--ink3)}
+.quarto-title-meta-heading,.quarto-title-meta-contents,.quarto-title-meta-contents p,.quarto-title-meta-contents a{font-family:var(--mono);color:var(--ink2)!important}
+.quarto-title-meta-heading{font-size:11px!important;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)!important}
+.quarto-title .quarto-categories .quarto-category{background:var(--chip)!important}
+
+/* ---------- código, tablas, figuras ---------- */
+code{font-family:var(--mono)}
+p code:not(.sourceCode),li code:not(.sourceCode),td code:not(.sourceCode){color:var(--plum);background:var(--chip);border-radius:5px;padding:.1em .35em}
+div.sourceCode,pre{background:#fbf3e0!important;border:1px solid var(--rule);border-radius:10px;font-size:.875rem}
+pre>code,div.sourceCode code{color:var(--ink)}
+code span.kw,code span.cf,code span.im,code span.pp{color:var(--plum)!important;font-weight:500}
+code span.fu,code span.bu{color:var(--red-ink)!important}
+code span.st,code span.ss,code span.sc{color:#6b6b1e!important}
+code span.dv,code span.fl,code span.cn{color:var(--mustard)!important}
+code span.co{color:var(--ink3)!important;font-style:italic}
+code span.op,code span.ot{color:var(--ink2)!important}
+.cell-output pre,.cell-output-stdout pre{background:#f4ead2!important}
+table{font-size:.94rem}
+.table>:not(caption)>*>*,table th,table td{background:transparent;color:var(--ink);border-color:var(--rule)}
+table thead th{font:600 11px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);background:var(--chip);border-bottom:1px solid var(--rule)}
+figure img,.quarto-figure img,.cell-output-display img{border-radius:10px}
+figcaption,.figure-caption{font:400 12.5px/1.45 var(--mono);color:var(--ink3)}
+blockquote{border-left:3px solid var(--red);color:var(--ink2);background:rgba(239,228,204,.5);padding:.6rem 1rem;border-radius:0 8px 8px 0}
+hr{border-color:var(--rule);opacity:1}
+
+/* ---------- tabla de contenidos ---------- */
+#TOC,nav[role="doc-toc"]{font-size:.86rem}
+#TOC h2,nav[role="doc-toc"] h2{font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);border:0;margin:0 0 .6rem}
+#TOC a,nav[role="doc-toc"] a{color:var(--ink2)}
+#TOC a.active,nav[role="doc-toc"] a.active{color:var(--red-ink)!important;border-left-color:var(--red)!important;font-weight:600}
+.sidebar nav[role="doc-toc"] ul>li>a.active{border-left:1px solid var(--red)}
+
+/* ---------- pie ---------- */
+.nav-footer{border-top:0!important;color:var(--ink3);font:400 12px/1.4 var(--mono)}
+
+/* ---------- sin navbar: solo la barra de botones (como la del mapa) ---------- */
+#quarto-header,.navbar{display:none!important}
+body{padding-top:0!important}
+#quarto-content{padding-top:0!important}
+#sitebar{position:relative;width:max-content;max-width:calc(100% - 24px);margin:12px 0 0 16px;z-index:1030;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(244,236,218,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(28,35,48,.1),0 10px 24px -10px rgba(28,35,48,.5)}
+#sitebar .sb{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:var(--chip);color:var(--ink);font:600 12px/1 var(--sans);text-decoration:none}
+#sitebar .sb:hover{background:var(--rule);color:var(--ink)}
+#sitebar .sb:last-child{background:var(--ink);color:#fff}
+#sitebar .sb:last-child:hover{background:#463229;color:#fff}
+@media (max-width:480px){#sitebar{margin:8px auto 0;justify-content:center}#sitebar .sb{padding:0 10px}}

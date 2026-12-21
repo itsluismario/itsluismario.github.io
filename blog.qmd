@@ -6,3 +6,7 @@ listing:
   type: default
   categories: true
 ---
+
+::: {.rings-cta}
+[View the posts as tree rings →](blog-rings/index.html)
+:::

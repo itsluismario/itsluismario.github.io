@@ -1,0 +1,16 @@
+<div id="sitebar" role="navigation" aria-label="Site"></div>
+<script>
+(function () {
+  var l = document.querySelector('link[href$="styles.css"]');
+  var base = l ? l.getAttribute('href').replace(/styles\.css.*$/, '') : '';
+  var onBlog = /(^|\/)blog(\.html)?\/?$/.test(location.pathname);
+  var h = '<a class="sb" href="' + base + 'map/index.html">\u2190 Back to the map</a>';
+  if (!onBlog) h = '<a class="sb" href="' + base + 'blog.html">\u2190 All posts</a>' + h;
+  var el = document.getElementById('sitebar');
+  if (el) {
+    el.innerHTML = h;
+    // Quarto lo mete dentro de la tarjeta del contenido: lo subimos al inicio del body
+    document.body.insertBefore(el, document.body.firstChild);
+  }
+})();
+</script>

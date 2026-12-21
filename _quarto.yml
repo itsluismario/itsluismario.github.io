@@ -8,16 +8,6 @@ project:
 
 website:
   title: "Luis Mario"
-  navbar:
-    left:
-      - href: map/index.html
-        text: CV
-      - href: home.qmd
-        text: Home
-      - href: about.qmd
-        text: About
-      - href: blog.qmd
-        text: Blog
 
 format:
   html:
@@ -25,5 +15,6 @@ format:
       - cosmo
       - brand
     css: styles.css
+    include-before-body: _nav.html
     toc: true
   

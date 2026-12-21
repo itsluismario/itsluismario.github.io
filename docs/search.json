@@ -4,7 +4,7 @@
     "href": "blog.html",
     "title": "Blog",
     "section": "",
-    "text": "Do heavier penguins have longer flippers?\n\n\n\nR\n\nData Analysis\n\n\n\n\n\n\n\n\n\nSep 24, 2026\n\n\nLuis Mario\n\n\n\n\n\n\n\n\n\n\n\n\nHow does penguin body mass vary by species?\n\n\n\nPython\n\nData Analysis\n\n\n\n\n\n\n\n\n\nSep 24, 2026\n\n\nLuis Mario\n\n\n\n\n\n\n\n\n\n\n\n\nHow do monthly contributions affect long-term savings?\n\n\n\nPython\n\nR\n\nSimulation\n\n\n\n\n\n\n\n\n\nSep 24, 2026\n\n\nLuis Mario\n\n\n\n\n\n\n\n\n\n\n\n\nFirst Weeks as a Data Scientist\n\n\n\npersonal\n\nmds\n\n\n\n\n\n\n\n\n\nSep 13, 2026\n\n\n\n\n\nNo matching items"
+    "text": "View the posts as tree rings →\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nDo heavier penguins have longer flippers?\n\n\n\nR\n\nData Analysis\n\n\n\n\n\n\n\n\n\nSep 24, 2026\n\n\nLuis Mario\n\n\n\n\n\n\n\n\n\n\n\n\nHow does penguin body mass vary by species?\n\n\n\nPython\n\nData Analysis\n\n\n\n\n\n\n\n\n\nSep 24, 2026\n\n\nLuis Mario\n\n\n\n\n\n\n\n\n\n\n\n\nHow do monthly contributions affect long-term savings?\n\n\n\nPython\n\nR\n\nSimulation\n\n\n\n\n\n\n\n\n\nSep 24, 2026\n\n\nLuis Mario\n\n\n\n\n\n\n\n\n\n\n\n\nFirst Weeks as a Data Scientist\n\n\n\npersonal\n\nmds\n\n\n\n\n\n\n\n\n\nSep 13, 2026\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "home.html",
@@ -14,18 +14,11 @@
     "text": "If I had to describe myself in one word, it would be Driven.\nI’m currently part of a Master of Data Science program, where I was selected for the Master of Data Science Scholarship — awarded to a student who has demonstrated academic and leadership achievement.\nBefore starting the program, I built Coftalmo, software for ophthalmologists in Mexico that doctors still use today. I also did research at Harvard Medical School, with FNNDSC and ShinLab.\nWant the longer story — how I got here, why data science, and what I do outside of it? Read more about me →"
   },
   {
-    "objectID": "posts/penguin-body-mass/index.html",
-    "href": "posts/penguin-body-mass/index.html",
-    "title": "How does penguin body mass vary by species?",
-    "section": "",
-    "text": "How does body mass differ among Adelie, Chinstrap, and Gentoo penguins?\nData: Palmer Penguins, collected by Dr. Kristen Gorman and the Palmer Station Antarctica LTER program. The data are available under the CC0 license and are included in the Python palmerpenguins package."
-  },
-  {
     "objectID": "posts/penguin-body-mass/index.html#question-and-data",
     "href": "posts/penguin-body-mass/index.html#question-and-data",
     "title": "How does penguin body mass vary by species?",
-    "section": "",
-    "text": "How does body mass differ among Adelie, Chinstrap, and Gentoo penguins?\nData: Palmer Penguins, collected by Dr. Kristen Gorman and the Palmer Station Antarctica LTER program. The data are available under the CC0 license and are included in the Python palmerpenguins package."
+    "section": "Question and data",
+    "text": "Question and data\nHow does body mass differ among Adelie, Chinstrap, and Gentoo penguins?\nData: Palmer Penguins, collected by Dr. Kristen Gorman and the Palmer Station Antarctica LTER program. The data are available under the CC0 license and are included in the Python palmerpenguins package."
   },
   {
     "objectID": "posts/penguin-body-mass/index.html#load-and-inspect-the-data",
@@ -70,18 +63,11 @@
     "text": "Here’s my first photo starting this journey as a data scientist. My goal isn’t just to learn as much as I can — it’s also to make friends along the way.\nThis term I’m taking Programming for Data Science, Computing Platforms for Data Science, Programming for Data Manipulation, and Descriptive Statistics and Probability for Data Science. It’s been a rollercoaster — I had to live off campus for the first two weeks, which made the start even more chaotic.\nOn weekends, I’ve been grinding LeetCode problems and getting back into shape to play water polo. I’m also the international student representative for my cohort (2026/2027)."
   },
   {
-    "objectID": "posts/penguin-flippers/index.html",
-    "href": "posts/penguin-flippers/index.html",
-    "title": "Do heavier penguins have longer flippers?",
-    "section": "",
-    "text": "Do penguins with longer flippers also tend to have greater body mass? Does this relationship appear within each species?\nData: Palmer Penguins, collected by Dr. Kristen Gorman and the Palmer Station Antarctica LTER program. The data are available under the CC0 license and are included in the R palmerpenguins package."
-  },
-  {
     "objectID": "posts/penguin-flippers/index.html#question-and-data",
     "href": "posts/penguin-flippers/index.html#question-and-data",
     "title": "Do heavier penguins have longer flippers?",
-    "section": "",
-    "text": "Do penguins with longer flippers also tend to have greater body mass? Does this relationship appear within each species?\nData: Palmer Penguins, collected by Dr. Kristen Gorman and the Palmer Station Antarctica LTER program. The data are available under the CC0 license and are included in the R palmerpenguins package."
+    "section": "Question and data",
+    "text": "Question and data\nDo penguins with longer flippers also tend to have greater body mass? Does this relationship appear within each species?\nData: Palmer Penguins, collected by Dr. Kristen Gorman and the Palmer Station Antarctica LTER program. The data are available under the CC0 license and are included in the R palmerpenguins package."
   },
   {
     "objectID": "posts/penguin-flippers/index.html#load-and-inspect-the-data",
@@ -119,18 +105,11 @@
     "text": "Findings\nFlipper length and body mass are positively associated within each species in this sample: penguins with longer flippers tend to be heavier.\nThe relationship is not exact, as the scatter around each fitted line shows. These observational data do not establish causation, and this analysis does not account for other variables, such as sex or age."
   },
   {
-    "objectID": "posts/savings-simulation/index.html",
-    "href": "posts/savings-simulation/index.html",
-    "title": "How do monthly contributions affect long-term savings?",
-    "section": "",
-    "text": "How do monthly contributions of $100, $250, and $500 affect the accumulated balance after 10 years?\nWe generate synthetic data in Python and pass the results to R using reticulate. No external dataset is required.\nEach scenario starts with a zero balance. Contributions are made at the end of each month. Monthly returns are independent draws from a normal distribution with a mean of 0.004 and a standard deviation of 0.03. These are illustrative assumptions, not estimates from historical market data or predictions.\nWe exclude taxes, fees, and inflation. We use the same simulated return paths for all contribution amounts to make a fair comparison."
-  },
-  {
     "objectID": "posts/savings-simulation/index.html#question-and-assumptions",
     "href": "posts/savings-simulation/index.html#question-and-assumptions",
     "title": "How do monthly contributions affect long-term savings?",
-    "section": "",
-    "text": "How do monthly contributions of $100, $250, and $500 affect the accumulated balance after 10 years?\nWe generate synthetic data in Python and pass the results to R using reticulate. No external dataset is required.\nEach scenario starts with a zero balance. Contributions are made at the end of each month. Monthly returns are independent draws from a normal distribution with a mean of 0.004 and a standard deviation of 0.03. These are illustrative assumptions, not estimates from historical market data or predictions.\nWe exclude taxes, fees, and inflation. We use the same simulated return paths for all contribution amounts to make a fair comparison."
+    "section": "Question and assumptions",
+    "text": "Question and assumptions\nHow do monthly contributions of $100, $250, and $500 affect the accumulated balance after 10 years?\nWe generate synthetic data in Python and pass the results to R using reticulate. No external dataset is required.\nEach scenario starts with a zero balance. Contributions are made at the end of each month. Monthly returns are independent draws from a normal distribution with a mean of 0.004 and a standard deviation of 0.03. These are illustrative assumptions, not estimates from historical market data or predictions.\nWe exclude taxes, fees, and inflation. We use the same simulated return paths for all contribution amounts to make a fair comparison."
   },
   {
     "objectID": "posts/savings-simulation/index.html#connect-r-to-python",
@@ -182,18 +161,11 @@
     "text": "Findings and limitations\nLarger monthly contributions produce larger final balances. Because all scenarios share the same return paths and start at zero, contributing five times as much produces exactly five times the balance for any given path. This proportionality follows from the model’s calculation.\nThe spread of outcomes illustrates how uncertain returns can affect the final balance. Larger contributions also produce a larger spread in dollar terms.\nReal returns may have extreme events and dependence over time that this simple model does not capture. The results depend on our chosen assumptions and omit taxes, fees, and inflation."
   },
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About Me",
-    "section": "",
-    "text": "I studied mechatronics engineering, though that wasn’t where I started. I spent three years studying civil engineering before deciding to change my major.\nAlong the way, I had the opportunity to do an exchange abroad in Seoul, South Korea, at Yonsei University. If you’ve seen Parasite, you’ve seen where I studied."
-  },
-  {
     "objectID": "about.html#background",
     "href": "about.html#background",
     "title": "About Me",
-    "section": "",
-    "text": "I studied mechatronics engineering, though that wasn’t where I started. I spent three years studying civil engineering before deciding to change my major.\nAlong the way, I had the opportunity to do an exchange abroad in Seoul, South Korea, at Yonsei University. If you’ve seen Parasite, you’ve seen where I studied."
+    "section": "Background",
+    "text": "Background\nI studied mechatronics engineering, though that wasn’t where I started. I spent three years studying civil engineering before deciding to change my major.\nAlong the way, I had the opportunity to do an exchange abroad in Seoul, South Korea, at Yonsei University. If you’ve seen Parasite, you’ve seen where I studied."
   },
   {
     "objectID": "about.html#why-data-science",
