@@ -4,7 +4,7 @@
     "href": "blog.html",
     "title": "Blog",
     "section": "",
-    "text": "View the posts as tree rings →\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nDo heavier penguins have longer flippers?\n\n\n\nR\n\nData Analysis\n\n\n\n\n\n\n\n\n\nSep 24, 2026\n\n\nLuis Mario\n\n\n\n\n\n\n\n\n\n\n\n\nHow does penguin body mass vary by species?\n\n\n\nPython\n\nData Analysis\n\n\n\n\n\n\n\n\n\nSep 24, 2026\n\n\nLuis Mario\n\n\n\n\n\n\n\n\n\n\n\n\nHow do monthly contributions affect long-term savings?\n\n\n\nPython\n\nR\n\nSimulation\n\n\n\n\n\n\n\n\n\nSep 24, 2026\n\n\nLuis Mario\n\n\n\n\n\n\n\n\n\n\n\n\nFirst Weeks as a Data Scientist\n\n\n\npersonal\n\nmds\n\n\n\n\n\n\n\n\n\nSep 13, 2026\n\n\n\n\n\nNo matching items"
+    "text": "View the posts as tree rings →\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nFirst Weeks as a Data Scientist\n\n\n\npersonal\n\nmds\n\n\n\n\n\n\n\n\n\nSep 13, 2026\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "home.html",
@@ -14,151 +14,11 @@
     "text": "If I had to describe myself in one word, it would be Driven.\nI’m currently part of a Master of Data Science program, where I was selected for the Master of Data Science Scholarship — awarded to a student who has demonstrated academic and leadership achievement.\nBefore starting the program, I built Coftalmo, software for ophthalmologists in Mexico that doctors still use today. I also did research at Harvard Medical School, with FNNDSC and ShinLab.\nWant the longer story — how I got here, why data science, and what I do outside of it? Read more about me →"
   },
   {
-    "objectID": "posts/penguin-body-mass/index.html#question-and-data",
-    "href": "posts/penguin-body-mass/index.html#question-and-data",
-    "title": "How does penguin body mass vary by species?",
-    "section": "Question and data",
-    "text": "Question and data\nHow does body mass differ among Adelie, Chinstrap, and Gentoo penguins?\nData: Palmer Penguins, collected by Dr. Kristen Gorman and the Palmer Station Antarctica LTER program. The data are available under the CC0 license and are included in the Python palmerpenguins package."
-  },
-  {
-    "objectID": "posts/penguin-body-mass/index.html#load-and-inspect-the-data",
-    "href": "posts/penguin-body-mass/index.html#load-and-inspect-the-data",
-    "title": "How does penguin body mass vary by species?",
-    "section": "Load and inspect the data",
-    "text": "Load and inspect the data\nWe first inspect the dataset dimensions and count missing body mass values.\n\nfrom palmerpenguins import load_penguins\nimport matplotlib.pyplot as plt\n\npenguins = load_penguins()\n\nprint(f\"Rows: {penguins.shape[0]}\")\nprint(f\"Columns: {penguins.shape[1]}\")\nprint(f\"Missing body mass values: {penguins['body_mass_g'].isna().sum()}\")\npenguins.head()\n\nRows: 344\nColumns: 8\nMissing body mass values: 2\n\n\n\n\n\n\n\n\n\nspecies\nisland\nbill_length_mm\nbill_depth_mm\nflipper_length_mm\nbody_mass_g\nsex\nyear\n\n\n\n\n0\nAdelie\nTorgersen\n39.1\n18.7\n181.0\n3750.0\nmale\n2007\n\n\n1\nAdelie\nTorgersen\n39.5\n17.4\n186.0\n3800.0\nfemale\n2007\n\n\n2\nAdelie\nTorgersen\n40.3\n18.0\n195.0\n3250.0\nfemale\n2007\n\n\n3\nAdelie\nTorgersen\nNaN\nNaN\nNaN\nNaN\nNaN\n2007\n\n\n4\nAdelie\nTorgersen\n36.7\n19.3\n193.0\n3450.0\nfemale\n2007"
-  },
-  {
-    "objectID": "posts/penguin-body-mass/index.html#prepare-the-data",
-    "href": "posts/penguin-body-mass/index.html#prepare-the-data",
-    "title": "How does penguin body mass vary by species?",
-    "section": "Prepare the data",
-    "text": "Prepare the data\nWe remove observations missing species or body mass, because these variables are required for our comparison.\n\nclean = penguins.dropna(subset=[\"species\", \"body_mass_g\"]).copy()\n\nprint(f\"Rows retained: {len(clean)}\")\nprint(f\"Rows removed: {len(penguins) - len(clean)}\")\n\nRows retained: 342\nRows removed: 2"
-  },
-  {
-    "objectID": "posts/penguin-body-mass/index.html#compare-species",
-    "href": "posts/penguin-body-mass/index.html#compare-species",
-    "title": "How does penguin body mass vary by species?",
-    "section": "Compare species",
-    "text": "Compare species\nThe table reports the number of observations and the mean, median, and standard deviation of body mass in grams.\n\nsummary = (\n    clean.groupby(\"species\")[\"body_mass_g\"]\n    .agg([\"count\", \"mean\", \"median\", \"std\"])\n    .round(1)\n)\n\nsummary\n\n\n\n\n\n\n\n\ncount\nmean\nmedian\nstd\n\n\nspecies\n\n\n\n\n\n\n\n\nAdelie\n151\n3700.7\n3700.0\n458.6\n\n\nChinstrap\n68\n3733.1\n3700.0\n384.3\n\n\nGentoo\n123\n5076.0\n5000.0\n504.1"
-  },
-  {
-    "objectID": "posts/penguin-body-mass/index.html#visualize-the-distributions",
-    "href": "posts/penguin-body-mass/index.html#visualize-the-distributions",
-    "title": "How does penguin body mass vary by species?",
-    "section": "Visualize the distributions",
-    "text": "Visualize the distributions\nA boxplot shows the median, spread, and potential outlying observations for each species.\n\nspecies = sorted(clean[\"species\"].unique())\nmasses = [\n    clean.loc[clean[\"species\"] == name, \"body_mass_g\"]\n    for name in species\n]\n\nfig, ax = plt.subplots(figsize=(7, 4))\nax.boxplot(masses, tick_labels=species)\nax.set_xlabel(\"Species\")\nax.set_ylabel(\"Body mass (g)\")\nax.set_title(\"Penguin body mass by species\")\nfig.tight_layout()\nplt.show()\n\n\n\n\n\n\n\nFigure 1: Distribution of body mass by penguin species. Mass is measured in grams."
-  },
-  {
-    "objectID": "posts/penguin-body-mass/index.html#findings",
-    "href": "posts/penguin-body-mass/index.html#findings",
-    "title": "How does penguin body mass vary by species?",
-    "section": "Findings",
-    "text": "Findings\nGentoo penguins have a higher average body mass than Adelie and Chinstrap penguins in this sample. Adelie and Chinstrap have more similar averages, and their body mass distributions overlap.\nThese comparisons describe the observed sample. They do not establish a causal effect of species, and they do not account for other variables, such as sex."
-  },
-  {
     "objectID": "posts/first-weeks/index.html",
     "href": "posts/first-weeks/index.html",
     "title": "First Weeks as a Data Scientist",
     "section": "",
     "text": "Here’s my first photo starting this journey as a data scientist. My goal isn’t just to learn as much as I can — it’s also to make friends along the way.\nThis term I’m taking Programming for Data Science, Computing Platforms for Data Science, Programming for Data Manipulation, and Descriptive Statistics and Probability for Data Science. It’s been a rollercoaster — I had to live off campus for the first two weeks, which made the start even more chaotic.\nOn weekends, I’ve been grinding LeetCode problems and getting back into shape to play water polo. I’m also the international student representative for my cohort (2026/2027)."
-  },
-  {
-    "objectID": "posts/penguin-flippers/index.html#question-and-data",
-    "href": "posts/penguin-flippers/index.html#question-and-data",
-    "title": "Do heavier penguins have longer flippers?",
-    "section": "Question and data",
-    "text": "Question and data\nDo penguins with longer flippers also tend to have greater body mass? Does this relationship appear within each species?\nData: Palmer Penguins, collected by Dr. Kristen Gorman and the Palmer Station Antarctica LTER program. The data are available under the CC0 license and are included in the R palmerpenguins package."
-  },
-  {
-    "objectID": "posts/penguin-flippers/index.html#load-and-inspect-the-data",
-    "href": "posts/penguin-flippers/index.html#load-and-inspect-the-data",
-    "title": "Do heavier penguins have longer flippers?",
-    "section": "Load and inspect the data",
-    "text": "Load and inspect the data\nWe inspect the variables and check for missing measurements.\n\nlibrary(palmerpenguins)\nlibrary(ggplot2)\n\ndim(penguins)\n\n[1] 344   8\n\ncolSums(is.na(\n  penguins[c(\"species\", \"flipper_length_mm\", \"body_mass_g\")]\n))\n\n          species flipper_length_mm       body_mass_g \n                0                 2                 2"
-  },
-  {
-    "objectID": "posts/penguin-flippers/index.html#prepare-the-data",
-    "href": "posts/penguin-flippers/index.html#prepare-the-data",
-    "title": "Do heavier penguins have longer flippers?",
-    "section": "Prepare the data",
-    "text": "Prepare the data\nWe retain observations with species, flipper length, and body mass recorded. This ensures that each observation can be used in the analysis.\n\nrequired &lt;- c(\"species\", \"flipper_length_mm\", \"body_mass_g\")\nclean &lt;- as.data.frame(penguins)\nclean &lt;- clean[complete.cases(clean[required]), ]\n\ndata.frame(\n  original_rows = nrow(penguins),\n  retained_rows = nrow(clean),\n  removed_rows = nrow(penguins) - nrow(clean)\n)\n\n  original_rows retained_rows removed_rows\n1           344           342            2"
-  },
-  {
-    "objectID": "posts/penguin-flippers/index.html#measure-the-relationship",
-    "href": "posts/penguin-flippers/index.html#measure-the-relationship",
-    "title": "Do heavier penguins have longer flippers?",
-    "section": "Measure the relationship",
-    "text": "Measure the relationship\nWe calculate the Pearson correlation within each species. A positive correlation means that longer flippers tend to occur alongside greater body mass.\n\nby_species &lt;- split(clean, clean$species)\n\nsummary_table &lt;- do.call(\n  rbind,\n  lapply(names(by_species), function(name) {\n    group &lt;- by_species[[name]]\n\n    data.frame(\n      species = name,\n      observations = nrow(group),\n      correlation = round(\n        cor(group$flipper_length_mm, group$body_mass_g),\n        3\n      )\n    )\n  })\n)\n\nknitr::kable(\n  summary_table,\n  caption = \"Correlation between flipper length and body mass by species.\"\n)\n\n\nCorrelation between flipper length and body mass by species.\n\n\nspecies\nobservations\ncorrelation\n\n\n\n\nAdelie\n151\n0.468\n\n\nChinstrap\n68\n0.642\n\n\nGentoo\n123\n0.703"
-  },
-  {
-    "objectID": "posts/penguin-flippers/index.html#visualize-the-relationship",
-    "href": "posts/penguin-flippers/index.html#visualize-the-relationship",
-    "title": "Do heavier penguins have longer flippers?",
-    "section": "Visualize the relationship",
-    "text": "Visualize the relationship\nSeparate panels help us examine the association within each species. Each point represents one penguin, and each line is a fitted linear trend.\n\nggplot(clean, aes(x = flipper_length_mm, y = body_mass_g)) +\n  geom_point(alpha = 0.6, color = \"steelblue\") +\n  geom_smooth(method = \"lm\", formula = y ~ x, se = FALSE,\n              color = \"darkorange\") +\n  facet_wrap(~ species, nrow = 1) +\n  labs(\n    x = \"Flipper length (mm)\",\n    y = \"Body mass (g)\"\n  ) +\n  theme_minimal()\n\n\n\n\n\n\n\nFigure 1: Body mass versus flipper length within each penguin species, with fitted linear trends."
-  },
-  {
-    "objectID": "posts/penguin-flippers/index.html#findings",
-    "href": "posts/penguin-flippers/index.html#findings",
-    "title": "Do heavier penguins have longer flippers?",
-    "section": "Findings",
-    "text": "Findings\nFlipper length and body mass are positively associated within each species in this sample: penguins with longer flippers tend to be heavier.\nThe relationship is not exact, as the scatter around each fitted line shows. These observational data do not establish causation, and this analysis does not account for other variables, such as sex or age."
-  },
-  {
-    "objectID": "posts/savings-simulation/index.html#question-and-assumptions",
-    "href": "posts/savings-simulation/index.html#question-and-assumptions",
-    "title": "How do monthly contributions affect long-term savings?",
-    "section": "Question and assumptions",
-    "text": "Question and assumptions\nHow do monthly contributions of $100, $250, and $500 affect the accumulated balance after 10 years?\nWe generate synthetic data in Python and pass the results to R using reticulate. No external dataset is required.\nEach scenario starts with a zero balance. Contributions are made at the end of each month. Monthly returns are independent draws from a normal distribution with a mean of 0.004 and a standard deviation of 0.03. These are illustrative assumptions, not estimates from historical market data or predictions.\nWe exclude taxes, fees, and inflation. We use the same simulated return paths for all contribution amounts to make a fair comparison."
-  },
-  {
-    "objectID": "posts/savings-simulation/index.html#connect-r-to-python",
-    "href": "posts/savings-simulation/index.html#connect-r-to-python",
-    "title": "How do monthly contributions affect long-term savings?",
-    "section": "Connect R to Python",
-    "text": "Connect R to Python\nWe explicitly select the Python environment provided by uv run.\n\nlibrary(reticulate)\nlibrary(ggplot2)\n\nuse_python(Sys.which(\"python\"), required = TRUE)"
-  },
-  {
-    "objectID": "posts/savings-simulation/index.html#generate-monthly-returns-in-python",
-    "href": "posts/savings-simulation/index.html#generate-monthly-returns-in-python",
-    "title": "How do monthly contributions affect long-term savings?",
-    "section": "Generate monthly returns in Python",
-    "text": "Generate monthly returns in Python\nWe simulate 1,000 possible return paths over 120 months. A fixed random seed makes the results reproducible.\n\nimport random\n\nrng = random.Random(521)\nn_simulations = 1000\nn_months = 120\ncontributions = [100, 250, 500]\n\nreturn_paths = [\n    [rng.gauss(0.004, 0.03) for _ in range(n_months)]\n    for _ in range(n_simulations)\n]\n\nprint(f\"Simulated paths: {len(return_paths)}\")\n\nSimulated paths: 1000\n\nprint(f\"Months per path: {len(return_paths[0])}\")\n\nMonths per path: 120"
-  },
-  {
-    "objectID": "posts/savings-simulation/index.html#calculate-final-balances-in-python",
-    "href": "posts/savings-simulation/index.html#calculate-final-balances-in-python",
-    "title": "How do monthly contributions affect long-term savings?",
-    "section": "Calculate final balances in Python",
-    "text": "Calculate final balances in Python\nEach month, the existing balance earns the simulated return. We then add the monthly contribution.\n\nmonthly_contribution = []\nsimulation_id = []\nfinal_balance = []\n\nfor contribution in contributions:\n    for simulation, returns in enumerate(return_paths, start=1):\n        balance = 0.0\n\n        for monthly_return in returns:\n            balance = balance * (1 + monthly_return) + contribution\n\n        monthly_contribution.append(contribution)\n        simulation_id.append(simulation)\n        final_balance.append(balance)\n\nprint(f\"Scenario outcomes: {len(final_balance)}\")\n\nScenario outcomes: 3000\n\nprint(f\"First simulated final balance: ${final_balance[0]:,.2f}\")\n\nFirst simulated final balance: $17,322.81"
-  },
-  {
-    "objectID": "posts/savings-simulation/index.html#transfer-the-results-to-r",
-    "href": "posts/savings-simulation/index.html#transfer-the-results-to-r",
-    "title": "How do monthly contributions affect long-term savings?",
-    "section": "Transfer the results to R",
-    "text": "Transfer the results to R\nThe py$ interface reads the objects created in Python. R uses these simulated balances directly; it does not rerun the simulation.\n\nresults &lt;- data.frame(\n  monthly_contribution = unlist(py$monthly_contribution),\n  simulation = unlist(py$simulation_id),\n  final_balance = unlist(py$final_balance)\n)\n\nstopifnot(nrow(results) == 3000)\nhead(results)\n\n  monthly_contribution simulation final_balance\n1                  100          1     17322.807\n2                  100          2     20123.752\n3                  100          3     16702.355\n4                  100          4     19418.302\n5                  100          5     18755.546\n6                  100          6      8922.658"
-  },
-  {
-    "objectID": "posts/savings-simulation/index.html#summarize-the-outcomes-in-r",
-    "href": "posts/savings-simulation/index.html#summarize-the-outcomes-in-r",
-    "title": "How do monthly contributions affect long-term savings?",
-    "section": "Summarize the outcomes in R",
-    "text": "Summarize the outcomes in R\nFor each contribution amount, we report total deposits and the 10th, 50th, and 90th percentiles of simulated final balances. These percentiles describe outcomes under our assumed model.\n\ngroups &lt;- split(results, results$monthly_contribution)\n\nsummary_table &lt;- do.call(rbind, lapply(groups, function(group) {\n  contribution &lt;- group$monthly_contribution[1]\n  percentiles &lt;- quantile(\n    group$final_balance,\n    probs = c(0.1, 0.5, 0.9),\n    names = FALSE\n  )\n\n  data.frame(\n    monthly_contribution = contribution,\n    total_deposits = contribution * 120,\n    p10_balance = percentiles[1],\n    median_balance = percentiles[2],\n    p90_balance = percentiles[3]\n  )\n}))\n\nrownames(summary_table) &lt;- NULL\n\nknitr::kable(\n  summary_table,\n  digits = 0,\n  col.names = c(\n    \"Monthly contribution (dollars)\",\n    \"Total deposits (dollars)\",\n    \"10th percentile (dollars)\",\n    \"Median balance (dollars)\",\n    \"90th percentile (dollars)\"\n  )\n)\n\n\n\n\n\n\n\n\n\n\n\nMonthly contribution (dollars)\nTotal deposits (dollars)\n10th percentile (dollars)\nMedian balance (dollars)\n90th percentile (dollars)\n\n\n\n\n100\n12000\n11668\n15067\n19654\n\n\n250\n30000\n29171\n37667\n49134\n\n\n500\n60000\n58341\n75334\n98269"
-  },
-  {
-    "objectID": "posts/savings-simulation/index.html#visualize-the-results-in-r",
-    "href": "posts/savings-simulation/index.html#visualize-the-results-in-r",
-    "title": "How do monthly contributions affect long-term savings?",
-    "section": "Visualize the results in R",
-    "text": "Visualize the results in R\nThe boxes show the distribution of final balances across simulated paths. Red diamonds mark the amount deposited over 10 years.\n\nggplot(\n  results,\n  aes(x = factor(monthly_contribution), y = final_balance)\n) +\n  geom_boxplot(fill = \"steelblue\", alpha = 0.6, outlier.alpha = 0.2) +\n  geom_point(\n    data = summary_table,\n    aes(\n      x = factor(monthly_contribution),\n      y = total_deposits\n    ),\n    inherit.aes = FALSE,\n    color = \"firebrick\",\n    shape = 18,\n    size = 4\n  ) +\n  labs(\n    x = \"Monthly contribution (dollars)\",\n    y = \"Final balance ($)\",\n    title = \"Monthly contributions and simulated savings\"\n  ) +\n  theme_minimal()\n\n\n\n\n\n\n\nFigure 1: Simulated balances after 10 years by monthly contribution. Red diamonds show total deposits."
-  },
-  {
-    "objectID": "posts/savings-simulation/index.html#findings-and-limitations",
-    "href": "posts/savings-simulation/index.html#findings-and-limitations",
-    "title": "How do monthly contributions affect long-term savings?",
-    "section": "Findings and limitations",
-    "text": "Findings and limitations\nLarger monthly contributions produce larger final balances. Because all scenarios share the same return paths and start at zero, contributing five times as much produces exactly five times the balance for any given path. This proportionality follows from the model’s calculation.\nThe spread of outcomes illustrates how uncertain returns can affect the final balance. Larger contributions also produce a larger spread in dollar terms.\nReal returns may have extreme events and dependence over time that this simple model does not capture. The results depend on our chosen assumptions and omit taxes, fees, and inflation."
   },
   {
     "objectID": "about.html#background",
