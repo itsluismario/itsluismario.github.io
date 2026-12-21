@@ -1,0 +1,210 @@
+---
+title: "Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra?"
+description: "Un ejemplo con cobertura privada de salud y mortalidad por cáncer en 47 condados de Alabama, California y Florida, con una gráfica interactiva."
+date: 2026-12-21
+categories: [statistics, mds]
+---
+
+```{=html}
+<style data-embed>
+.fm{margin:1.1em 0 .4em;padding:14px 16px;border-radius:12px;background:rgba(168,116,15,.09);text-align:center;font:italic 400 1.25rem/1.45 "Instrument Serif",Georgia,serif;overflow-x:auto}
+.where{margin:.2em 0 1.4em;padding-left:1.2em;font-size:.93rem;line-height:1.55}
+.where li{margin:.15em 0}
+.tldr{margin:1.2em 0;padding:14px 18px;border-left:4px solid #b5501c;border-radius:0 12px 12px 0;background:rgba(181,80,28,.08)}
+.tldr p{margin:0!important}
+#ix{container-type:inline-size;margin:1.4em 0 1.6em;padding:20px 22px 18px;border-radius:16px;background:#1b1b1b;color:#e9e6df;font:400 15px/1.4 "Instrument Sans",system-ui,sans-serif}
+#ix .btns{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:0 0 14px}
+#ix button{appearance:none;font:inherit;font-size:14.5px;color:#e9e6df;background:none;border:1px solid #55524c;border-radius:10px;padding:9px 16px;cursor:pointer}
+#ix button:hover{background:#2a2825}
+#ix button[aria-pressed="true"]{background:#34322f;border-color:#8d8a84;color:#fff}
+#ix .chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#c9c5bc;cursor:pointer}
+#ix .chk input{width:16px;height:16px;accent-color:#d36a3f}
+#ix .chk.off{opacity:.45;cursor:not-allowed}
+#ix .row{display:grid;grid-template-columns:270px 1fr 54px;align-items:center;gap:6px 16px;margin:0 0 12px}
+#ix .row label{font-size:14.5px;line-height:1.25}
+#ix .row output{font:600 15px/1 "IBM Plex Mono",monospace;text-align:right}
+#ix input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;margin:0;border-radius:3px;background:#34322f;outline:none}
+#ix input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#1b1b1b;border:1.5px solid #8d8a84;cursor:pointer}
+#ix input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#1b1b1b;border:1.5px solid #8d8a84;cursor:pointer}
+#ix .card{padding:10px 10px 4px;border-radius:14px;background:#222120;box-shadow:inset 0 0 0 1px #34322f}
+#ix svg{display:block;width:100%;height:auto}
+#ix .iv{min-height:1.5em;margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:#e0b49f}
+#ix .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+#ix .tile{padding:10px 14px 12px;border-radius:12px;background:#262523;border-left:4px solid var(--c);font-size:13.5px;color:#b9b5ac}
+#ix .tile b{display:block;margin-top:2px;font:600 24px/1.1 "Instrument Sans",system-ui,sans-serif;color:#fff}
+#ix .tile small{display:block;margin-top:3px;font-size:12px;color:#a79cf0}
+#ix .ph{margin:12px 2px 0;font-size:14.5px;line-height:1.45;color:#e9e6df}
+#ix .note{margin:10px 2px 0;font-size:12.5px;line-height:1.45;color:#9b978f}
+@container (max-width:620px){
+  #ix .row{grid-template-columns:1fr 50px}#ix .row input{grid-column:1 / -1;grid-row:2}
+  #ix .tiles{grid-template-columns:1fr}
+}
+</style>
+```
+
+Una pregunta que me hizo pensar: **¿por qué el efecto de una variable puede depender de otra?** Lo voy a explicar con un ejemplo real: la cobertura privada de salud y la mortalidad por cáncer en tres estados.
+
+::: {.tldr}
+**Sin interacción** (*sin* que el efecto cambie), los tres estados comparten la misma pendiente y solo cambia su punto de partida: son líneas paralelas. **Con interacción**, cada estado tiene su propia pendiente: el efecto de la cobertura privada **depende del estado**.
+:::
+
+Te lo explico como a un compañero de clase. Primero juega con la gráfica y después vemos las fórmulas.
+
+## Míralo con los 47 condados
+
+El ejemplo viene del dataset `cancer_data_lab4`: **47 condados** de 3 estados (Alabama con 14, California con 15 y Florida con 18). En el eje y va `target_deathrate` (las muertes por cáncer por cada 100,000 habitantes) y en el eje x va `pct_private_coverage` (el porcentaje de residentes con seguro privado). Ojo: para que la idea se vea clara, **los puntos de la gráfica están acomodados a propósito** (son ilustrativos, no las posiciones reales de los condados). Cambia entre los dos modelos y mueve x₀ (x-cero, el porcentaje de cobertura privada donde quieres predecir).
+
+```{=html}
+<div id="ix">
+  <div class="btns">
+    <button type="button" id="ix-m1" aria-pressed="true">Con interacción</button>
+    <button type="button" id="ix-m0" aria-pressed="false">Sin interacción (líneas paralelas)</button>
+    <label class="chk" id="ix-cl"><input type="checkbox" id="ix-ck"> Intervalos de Florida en x₀</label>
+  </div>
+  <div class="row"><label for="ix-x">x₀ = % de cobertura privada (donde predecimos)</label><input id="ix-x" type="range" min="37" max="70" step="1" value="45"><output id="ix-xv"></output></div>
+  <div class="card"><svg id="ix-svg" viewBox="0 0 900 470" role="img" aria-label="Nube de puntos de 47 condados de tres estados con las rectas de regresión"></svg></div>
+  <div class="iv" id="ix-iv"></div>
+  <div class="tiles" id="ix-tiles"></div>
+  <p class="ph" id="ix-ph"></p>
+  <p class="note">Puntos ilustrativos, no reales: están acomodados a propósito para que cada estado siga su pendiente. Lo que sí viene del output del laboratorio son las pendientes (−1.54, −0.72, +0.43), el IC de Alabama, y ŷ y los intervalos de Florida en x₀ = 45 %. Lo marcado como "aprox." (el modelo sin interacción y los intervalos con x₀ distinto de 45 %) es un cálculo aproximado.</p>
+</div>
+```
+
+Cosas para probar:
+
+- Con **interacción**, fíjate en que Florida sube (pendiente positiva) mientras Alabama y California bajan. Una sola pendiente no podría describir los tres estados.
+- Pasa a **sin interacción**: las tres rectas quedan paralelas. Ahora todos los estados "reaccionan" igual a la cobertura privada, y solo cambia el punto de partida.
+- Activa **Intervalos de Florida en x₀** y mueve el slider. La barra gruesa es el CI de la media y la barra fina con topes es el prediction interval.
+
+## La idea principal en palabras sencillas
+
+- **Sin interacción**, el modelo supone que un punto más de cobertura privada cambia la mortalidad **lo mismo en todos los estados**. Cada estado puede empezar más alto o más bajo (otro intercepto), pero todos suben o bajan con la misma inclinación: líneas **paralelas**.
+- **Con interacción**, dejas que cada estado tenga **su propia pendiente**. El efecto de la cobertura privada ya no es un número único: **depende del estado**.
+
+## Las fórmulas
+
+**Sin interacción**
+
+```{=html}
+<div class="fm">y = β₀ + β₁ · pct_private_coverage + β₂ · state + error</div>
+```
+
+<ul class="where">
+<li>y (la respuesta, `target_deathrate`): las muertes por cáncer por cada 100,000 habitantes de un condado.</li>
+<li>β₀ (beta cero, el intercepto): el valor de y en el estado de referencia (Alabama) cuando la cobertura privada es 0 %.</li>
+<li>β₁ (beta uno, la pendiente compartida): cuánto cambia y por cada punto porcentual más de cobertura privada.</li>
+<li>pct_private_coverage (el porcentaje de residentes con seguro privado).</li>
+<li>β₂ · state (el efecto del estado): `state` entra como variables dummy (variables indicadoras que valen 1 si el condado es de ese estado y 0 si no), una para California y otra para Florida. Cada una **sube o baja la recta completa** respecto a Alabama, pero sin cambiar su inclinación.</li>
+<li>error (lo que el modelo no explica: el ruido propio de cada condado).</li>
+</ul>
+
+**Con interacción**
+
+```{=html}
+<div class="fm">y = β₀ + β₁ · pct_private_coverage + β₂ · state + β₃ · (state × pct_private_coverage) + error</div>
+```
+
+<ul class="where">
+<li>Los símbolos β₀, β₁, β₂, y y error son los mismos de arriba.</li>
+<li>β₃ (beta tres, el coeficiente de interacción): cuánto cambia la **pendiente** de un estado respecto al estado de referencia (Alabama). Hay uno para California y otro para Florida.</li>
+<li>state × pct_private_coverage (el producto de las dos variables): es lo que "deja" que cada estado incline su propia recta.</li>
+</ul>
+
+**Cómo leer el output de `lm()`** (la función de R que ajusta el modelo lineal):
+
+- La fila `pct_private_coverage` **no es una pendiente promedio**: es la pendiente del estado de referencia, Alabama (**−1.54**).
+- Las pendientes de los demás estados se obtienen **sumando** su término de interacción: la pendiente de cada uno es −1.54 + su propio β₃. Con las pendientes estimadas (−0.72 para California y +0.43 para Florida), eso significa que sus términos de interacción valen aproximadamente +0.82 y +1.97 (una resta de esos números).
+- El intervalo de confianza al 95 % de la pendiente de Alabama es **(−2.58, −0.50)**. No incluye el 0, así que en Alabama la pendiente negativa es claramente distinta de cero.
+
+## Una analogía: el fertilizante y el tipo de suelo
+
+Piensa en un **fertilizante** (la variable cuyo efecto quieres medir) y en el **tipo de suelo** (el estado). *Sin interacción*, supones que el fertilizante rinde igual en todos los suelos: cada suelo tiene su propia cosecha base, pero el fertilizante agrega lo mismo en todos. *Con interacción*, dejas que cada suelo tenga **su propia respuesta**: en uno el fertilizante ayuda mucho, en otro poco y en otro casi nada (o hasta estorba).
+
+## Los tres intervalos para Florida en x₀ = 45 %
+
+Para un condado de Florida con 45 % de cobertura privada, estos son los números del laboratorio:
+
+| Intervalo | Center | Rango |
+|---|---|---|
+| Línea ajustada | ŷ (y hat, la predicción de la recta) = 169.99 | un solo punto |
+| CI de la media (confidence interval for the mean response) | el mismo ŷ = 169.99 | (157.28, 182.69) |
+| Prediction interval | el mismo ŷ = 169.99 | (131.77, 208.20) |
+
+- **Todos se centran en el mismo ŷ.** Solo cambia qué tan ancho es el intervalo.
+- **El prediction interval es más ancho** que el CI de la media porque, además de la incertidumbre de dónde está la recta, incluye el **ruido de un condado individual** (σ², sigma al cuadrado, la varianza del ruido).
+- **Frase clave:** el CI habla del **promedio** de los condados de Florida con 45 % de cobertura; el prediction interval habla de **un condado en particular**.
+
+(Si quieres el detalle de por qué siempre pasa esto, lo expliqué en [otro post](../prediction-interval/index.qmd).)
+
+## Para recordar
+
+**Sin interacción, todos comparten el efecto y solo cambia el punto de partida. Con interacción, el efecto mismo cambia según el grupo.**
+
+Conviene incluir una interacción cuando tienes una razón para pensar que el efecto **no es igual en todos los grupos** (aquí, que la cobertura privada no funciona igual en cada estado) y la gráfica lo respalda con pendientes distintas. Ojo: cada estado tiene pocos condados (14 a 18), así que sus pendientes son inciertas; por eso conviene confirmarlo con una prueba formal, como un F-test (una prueba que compara si los términos extra mejoran el ajuste).
+
+```{=html}
+<script data-embed>
+(function () {
+  var root = document.getElementById('ix'); if (!root || root.getAttribute('data-ready')) return; root.setAttribute('data-ready', '1');
+  var $ = function (id) { return document.getElementById(id); };
+  /* puntos ILUSTRATIVOS (no son las posiciones reales de los condados): acomodados para que cada estado siga su pendiente */
+  var PTS = {
+    AL: [[41.3,227.9],[44.8,204.5],[48.6,218.1],[50.9,216.6],[52.4,207.8],[55.1,219.9],[60.2,217.6],[62.4,184.0],[64.3,180.2],[66.6,199.4],[70.7,201.4],[74.3,158.7],[76.8,175.3],[78.5,162.6]],
+    CA: [[45.3,149.8],[46.8,148.2],[49.3,163.4],[50.8,135.6],[51.6,170.9],[53.5,166.9],[56.0,154.3],[59.5,138.9],[61.2,139.0],[61.3,175.6],[64.7,138.8],[66.7,133.6],[68.4,142.3],[69.1,138.0],[71.6,139.3]],
+    FL: [[37.3,173.0],[38.7,161.8],[40.4,167.7],[43.7,162.2],[44.4,154.6],[47.7,192.5],[49.6,182.5],[51.2,151.1],[52.9,175.3],[54.3,172.4],[56.0,178.3],[59.1,172.9],[60.0,192.6],[62.4,192.5],[64.6,158.5],[64.7,187.2],[67.6,185.9],[70.5,165.4]]
+  };
+  var KEYS = ['AL', 'CA', 'FL'], NAME = { AL: 'Alabama', CA: 'California', FL: 'Florida' }, COL = { AL: '#7c6fe0', CA: '#4aa37a', FL: '#d36a3f' }, SLOPE = { AL: -1.54, CA: -0.72, FL: 0.43 };
+  var YH45 = 169.9852, CIH = 12.705, PIH = 38.215, NF = 18;
+  var ST = {}, Sxy = 0, Sxx = 0;
+  KEYS.forEach(function (k) {
+    var p = PTS[k], n = p.length, mx = 0, my = 0, i; p.forEach(function (q) { mx += q[0]; my += q[1]; }); mx /= n; my /= n;
+    var sxx = 0, sxy = 0, lo = 99, hi = 0; p.forEach(function (q) { sxx += (q[0] - mx) * (q[0] - mx); sxy += (q[0] - mx) * (q[1] - my); lo = Math.min(lo, q[0]); hi = Math.max(hi, q[0]); });
+    ST[k] = { n: n, mx: mx, my: my, sxx: sxx, lo: lo, hi: hi }; Sxy += sxy; Sxx += sxx;
+  });
+  var BC = Sxy / Sxx; /* pendiente común aproximada (modelo sin interacción) */
+  /* h de Florida en x0 = 45 sale de los intervalos del laboratorio; la forma 1/n + (x - xbar)^2 / Sxx se calibra con ese valor */
+  var R = PIH / CIH, H45 = 1 / (R * R - 1), TS = PIH / Math.sqrt(1 + H45), SXXF = Math.pow(45 - ST.FL.mx, 2) / (H45 - 1 / NF);
+  var hF = function (x) { return 1 / NF + Math.pow(x - ST.FL.mx, 2) / SXXF; };
+  var W = 900, H = 470, M = { l: 64, r: 22, t: 34, b: 52 }, XA = 30, XB = 85, YA = 120, YB = 240;
+  var sx = function (x) { return M.l + (x - XA) / (XB - XA) * (W - M.l - M.r); }, sy = function (y) { return H - M.b - (y - YA) / (YB - YA) * (H - M.t - M.b); };
+  var inter = true, f2 = function (v) { return (Math.round(v * 100) / 100).toFixed(2); }, TXT = '#e9e6df', DIM = '#9b978f';
+  function line(k, x) { return inter ? (k === 'FL' ? YH45 + SLOPE.FL * (x - 45) : ST[k].my + SLOPE[k] * (x - ST[k].mx)) : ST[k].my + BC * (x - ST[k].mx); }
+  function draw() {
+    var x0 = +$('ix-x').value; $('ix-xv').textContent = x0 + '%';
+    $('ix-m1').setAttribute('aria-pressed', inter); $('ix-m0').setAttribute('aria-pressed', !inter);
+    $('ix-ck').disabled = !inter; $('ix-cl').className = 'chk' + (inter ? '' : ' off');
+    var show = inter && $('ix-ck').checked;
+    var g = '<defs><clipPath id="ix-clip"><rect x="' + M.l + '" y="' + (M.t - 6) + '" width="' + (W - M.l - M.r) + '" height="' + (H - M.t - M.b + 12) + '"/></clipPath></defs>';
+    g += '<text x="' + (M.l + 10) + '" y="20" font-size="15" fill="' + DIM + '">target_deathrate</text><text x="' + (W - M.r) + '" y="' + (H - 8) + '" text-anchor="end" font-size="15" fill="' + DIM + '">pct_private_coverage</text>';
+    g += '<path d="M' + M.l + ',' + M.t + ' V' + (H - M.b) + ' H' + (W - M.r) + '" fill="none" stroke="#5b5852" stroke-width="1.4"/>';
+    var j; for (j = 120; j <= 240; j += 40) g += '<text x="' + (M.l - 10) + '" y="' + (sy(j) + 5) + '" text-anchor="end" font-size="14" fill="' + DIM + '">' + j + '</text>';
+    for (j = 40; j <= 80; j += 10) g += '<text x="' + sx(j) + '" y="' + (H - M.b + 22) + '" text-anchor="middle" font-size="14" fill="' + DIM + '">' + j + '</text>';
+    KEYS.forEach(function (k) { PTS[k].forEach(function (q) { g += '<circle cx="' + sx(q[0]) + '" cy="' + sy(q[1]) + '" r="5" fill="' + COL[k] + '" fill-opacity=".62"/>'; }); });
+    KEYS.forEach(function (k) { g += '<line x1="' + sx(ST[k].lo) + '" y1="' + sy(line(k, ST[k].lo)) + '" x2="' + sx(ST[k].hi) + '" y2="' + sy(line(k, ST[k].hi)) + '" stroke="' + COL[k] + '" stroke-width="3.4" stroke-linecap="round"/>'; });
+    var iv = '';
+    if (show) {
+      var yc = YH45 + SLOPE.FL * (x0 - 45), h = hF(x0), cm = TS * Math.sqrt(h), pm = TS * Math.sqrt(1 + h), X = sx(x0);
+      g += '<line x1="' + X + '" x2="' + X + '" y1="' + M.t + '" y2="' + (H - M.b) + '" stroke="#8d8a84" stroke-width="1" stroke-dasharray="3 4"/>';
+      g += '<line x1="' + X + '" x2="' + X + '" y1="' + sy(yc + pm) + '" y2="' + sy(yc - pm) + '" stroke="#f0cbb8" stroke-width="2"/>';
+      [pm, -pm].forEach(function (d) { g += '<line x1="' + (X - 8) + '" x2="' + (X + 8) + '" y1="' + sy(yc + d) + '" y2="' + sy(yc + d) + '" stroke="#f0cbb8" stroke-width="2"/>'; });
+      g += '<line x1="' + X + '" x2="' + X + '" y1="' + sy(yc + cm) + '" y2="' + sy(yc - cm) + '" stroke="' + COL.FL + '" stroke-width="8" stroke-linecap="round"/>';
+      g += '<circle cx="' + X + '" cy="' + sy(yc) + '" r="6.5" fill="#fff" stroke="#1b1b1b" stroke-width="2"/>';
+      g += '<text x="' + (X + 14) + '" y="' + (sy(yc + pm) + 5) + '" font-size="13" fill="#f0cbb8">prediction interval</text><text x="' + (X + 14) + '" y="' + (sy(yc + cm) - 4) + '" font-size="13" fill="' + COL.FL + '">CI de la media</text>';
+      var ap = x0 === 45 ? '' : ' (aprox.)';
+      iv = 'Florida con x₀ = ' + x0 + ' %' + ap + ': ŷ = ' + f2(yc) + ' · CI de la media (' + f2(yc - cm) + ', ' + f2(yc + cm) + ') · prediction interval (' + f2(yc - pm) + ', ' + f2(yc + pm) + ')';
+    } else if (!inter) iv = 'Los intervalos de Florida salen del modelo con interacción; actívalo para verlos.';
+    $('ix-svg').innerHTML = g; $('ix-iv').textContent = iv;
+    $('ix-tiles').innerHTML = KEYS.map(function (k) {
+      var s = inter ? (SLOPE[k] > 0 ? '+' : '') + SLOPE[k].toFixed(2) : '≈ ' + f2(BC);
+      var ex = inter && k === 'AL' ? '<small>IC 95 %: (−2.58, −0.50)</small>' : (!inter ? '<small>aprox., con estos puntos</small>' : '');
+      return '<div class="tile" style="--c:' + COL[k] + '">' + NAME[k] + ' (' + ST[k].n + ' condados)<b>pendiente ' + s.replace('-', '−') + '</b>' + ex + '</div>';
+    }).join('');
+    $('ix-ph').textContent = inter ? 'Con interacción cada estado tiene su propia pendiente: el efecto de la cobertura privada depende del estado.' : 'Sin interacción los tres estados comparten una sola pendiente: solo cambia el punto de partida de cada recta, por eso son paralelas.';
+  }
+  $('ix-m1').addEventListener('click', function () { inter = true; draw(); });
+  $('ix-m0').addEventListener('click', function () { inter = false; draw(); });
+  $('ix-ck').addEventListener('change', draw); $('ix-x').addEventListener('input', draw);
+  draw();
+})();
+</script>
+```

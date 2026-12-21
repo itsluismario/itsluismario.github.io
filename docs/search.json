@@ -4,7 +4,7 @@
     "href": "blog.html",
     "title": "Blog",
     "section": "",
-    "text": "View the posts as tree rings →\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nWhy is a prediction interval always wider than a confidence interval?\n\n\n\nstatistics\n\nmds\n\n\n\nIn linear regression, the prediction interval is always wider than the confidence interval for the mean response. A simple explanation, with an interactive plot on simulated data.\n\n\n\n\n\nDec 21, 2026\n\n\n\n\n\n\n\n\n\n\n\n\nFirst Weeks as a Data Scientist\n\n\n\npersonal\n\nmds\n\n\n\n\n\n\n\n\n\nSep 13, 2026\n\n\n\n\n\nNo matching items"
+    "text": "View the posts as tree rings →\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nRegresión con interacción: ¿por qué el efecto de una variable puede depender de otra?\n\n\n\nstatistics\n\nmds\n\n\n\nUn ejemplo con cobertura privada de salud y mortalidad por cáncer en 47 condados de Alabama, California y Florida, con una gráfica interactiva.\n\n\n\n\n\nDec 21, 2026\n\n\n\n\n\n\n\n\n\n\n\n\nRSS vs TSS: what R² is really measuring\n\n\n\nstatistics\n\nmds\n\n\n\nIn linear regression, what is the difference between RSS and TSS, and what does it have to do with R²? A simple explanation, with an interactive plot on simulated data.\n\n\n\n\n\nDec 21, 2026\n\n\n\n\n\n\n\n\n\n\n\n\nWhy is a prediction interval always wider than a confidence interval?\n\n\n\nstatistics\n\nmds\n\n\n\nIn linear regression, the prediction interval is always wider than the confidence interval for the mean response. A simple explanation, with an interactive plot on simulated data.\n\n\n\n\n\nDec 21, 2026\n\n\n\n\n\n\n\n\n\n\n\n\nFirst Weeks as a Data Scientist\n\n\n\npersonal\n\nmds\n\n\n\n\n\n\n\n\n\nSep 13, 2026\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "home.html",
@@ -14,6 +14,55 @@
     "text": "If I had to describe myself in one word, it would be Driven.\nI’m currently part of a Master of Data Science program, where I was selected for the Master of Data Science Scholarship — awarded to a student who has demonstrated academic and leadership achievement.\nBefore starting the program, I built Coftalmo, software for ophthalmologists in Mexico that doctors still use today. I also did research at Harvard Medical School, with FNNDSC and ShinLab.\nWant the longer story — how I got here, why data science, and what I do outside of it? Read more about me →"
   },
   {
+    "objectID": "posts/rss-tss-r2/index.html",
+    "href": "posts/rss-tss-r2/index.html",
+    "title": "RSS vs TSS: what R² is really measuring",
+    "section": "",
+    "text": "A question I got stuck on: in linear regression, what is the difference between RSS and TSS, and what does it have to do with R²?\nLet me explain it like I would to a classmate. First play with the plot, then I’ll walk through the formulas."
+  },
+  {
+    "objectID": "posts/rss-tss-r2/index.html#see-both-distances-at-once",
+    "href": "posts/rss-tss-r2/index.html#see-both-distances-at-once",
+    "title": "RSS vs TSS: what R² is really measuring",
+    "section": "See both distances at once",
+    "text": "See both distances at once\nAll the points below are simulated in your browser with a fixed random seed (the labels are about studying, but the numbers are made up). They are not real data. The two plots show the same points. On the left, each point has a segment to your line (that is what RSS adds up). On the right, each point has a segment to the average (that is what TSS adds up). Move the line and watch the left plot change while the right one stays put.\n\n  Slope b (how many points of score the line gains per extra hour of study)least squares\n  Intercept a (the height of the line at 0 hours)least squares\n  Noise σ (sigma, how scattered the points are around the true trend)\n  \n    RSS: points to the fitted lineSegments to ŷ (y hat, what the line predicts)\n    TSS: points to the mean of ySegments to ȳ (y bar, the average of y)\n  \n  \n  Put the best line (least squares)Put the average (R² = 0)\n  Simulated data, not real (true trend: score = 15 + 6 × hours, plus random noise). The dotted white line on the left is the least squares line, and the purple marks on the sliders show its slope and intercept.\n\nThings to try:\n\nClick Put the best line (least squares). The segments on the left get as short as they can possibly be, and RSS reaches its smallest possible value.\nClick Put the average. The line becomes flat at ȳ, the left plot looks exactly like the right one, RSS = TSS and R² = 0.\nSet Noise σ to 0 and put the best line. All the points fall on the line, so RSS = 0 and R² = 1.\nTilt the line far away from the best one. RSS goes above TSS and R² goes negative: that line is worse than just guessing the average. (This can only happen because we are no longer using least squares.)"
+  },
+  {
+    "objectID": "posts/rss-tss-r2/index.html#rss-and-tss-in-one-table",
+    "href": "posts/rss-tss-r2/index.html#rss-and-tss-in-one-table",
+    "title": "RSS vs TSS: what R² is really measuring",
+    "section": "RSS and TSS in one table",
+    "text": "RSS and TSS in one table\n\n\n\n\n\n\n\n\nMetric\nDistance of each point to…\nWhat it means\n\n\n\n\nRSS\nthe fitted line ŷ (y hat, the value our line predicts)\nWhat our model does not explain. It depends on the line.\n\n\nTSS\nthe mean ȳ (y bar, the average of all the y values)\nThe total variation, with no model at all. It never changes."
+  },
+  {
+    "objectID": "posts/rss-tss-r2/index.html#the-formulas",
+    "href": "posts/rss-tss-r2/index.html#the-formulas",
+    "title": "RSS vs TSS: what R² is really measuring",
+    "section": "The formulas",
+    "text": "The formulas\nRSS\nRSS = Σ (yᵢ − ŷᵢ)²\n\n\nRSS (residual sum of squares): the sum of the squared errors with respect to the line, or what the model does not explain.\n\n\nΣ (sigma, the sum sign): add up the term next to it over all the points.\n\n\nyᵢ (y-i): the real value of the i-th point.\n\n\nŷᵢ (y-hat-i): the value our line predicts for that same point.\n\n\n(yᵢ − ŷᵢ) (the residual): the vertical distance from the point to the line. The purple segments in the left plot.\n\n\n² (the square): so that misses above and below the line don’t cancel each other, and big misses count more.\n\n\nTSS\nTSS = Σ (yᵢ − ȳ)²\n\n\nTSS (total sum of squares): the total variation of y around its average, before using any model.\n\n\nȳ (y bar): the average of all the y values. The dashed horizontal line in the right plot.\n\n\n(yᵢ − ȳ): the vertical distance from the point to the average. The rust-colored segments in the right plot.\n\n\nR²\nR² = 1 − RSS / TSS\n\n\nR² (R-squared, the coefficient of determination): the fraction of the total variation that our line explained.\n\n\nRSS / TSS (the ratio): the fraction of the variation that is left over after using the line. So 1 minus that is what the line did explain."
+  },
+  {
+    "objectID": "posts/rss-tss-r2/index.html#in-plain-words",
+    "href": "posts/rss-tss-r2/index.html#in-plain-words",
+    "title": "RSS vs TSS: what R² is really measuring",
+    "section": "In plain words",
+    "text": "In plain words\n\nTSS doesn’t depend on your line. It is the error of a “model” that always predicts the average, no matter what x is. It is the baseline.\nRSS does depend on your line, and least squares (the method that picks the line by minimizing the sum of squared errors) finds the line that makes it as small as possible. That is the line the best line button puts there: no other line has a smaller RSS.\nThat is why R² is the fraction of the variation your line explained, compared with having no model. You start from TSS (the error with no model), you end at RSS (the error with your line), and R² says how much of the gap you closed.\nThe two extremes:\n\nIf RSS = TSS, then R² = 0: the line doesn’t help more than the average.\nIf RSS = 0, then R² = 1: the line passes through every single point."
+  },
+  {
+    "objectID": "posts/rss-tss-r2/index.html#an-analogy-guessing-the-grades-of-a-class",
+    "href": "posts/rss-tss-r2/index.html#an-analogy-guessing-the-grades-of-a-class",
+    "title": "RSS vs TSS: what R² is really measuring",
+    "section": "An analogy: guessing the grades of a class",
+    "text": "An analogy: guessing the grades of a class\nImagine you have to guess the grade of every student in a class, but you know nothing about them. Your best bet is to always say the class average. You will be wrong by some amount: that total error is the TSS.\nNow someone gives you the hours of study of each person, and you use them to adjust your guess: more hours, higher grade. You are wrong by less. That smaller total error is the RSS.\nR² is how much you improved compared with always saying the average."
+  },
+  {
+    "objectID": "posts/rss-tss-r2/index.html#remember-this",
+    "href": "posts/rss-tss-r2/index.html#remember-this",
+    "title": "RSS vs TSS: what R² is really measuring",
+    "section": "Remember this",
+    "text": "Remember this\nTSS is the error with no model, RSS is the error with your model, and R² is the fraction of the gap you closed.\nOne warning: RSS never goes up when you add variables to the model, even if those variables are useless (and R² never goes down). So a bigger R² doesn’t mean a better model. To choose between models we use metrics that punish extra variables, like Cp (Mallows’ Cp, a score that adds a penalty for each variable) or adjusted R² (R² corrected for the number of variables)."
+  },
+  {
     "objectID": "posts/first-weeks/index.html",
     "href": "posts/first-weeks/index.html",
     "title": "First Weeks as a Data Scientist",
@@ -21,25 +70,53 @@
     "text": "Here’s my first photo starting this journey as a data scientist. My goal isn’t just to learn as much as I can — it’s also to make friends along the way.\nThis term I’m taking Programming for Data Science, Computing Platforms for Data Science, Programming for Data Manipulation, and Descriptive Statistics and Probability for Data Science. It’s been a rollercoaster — I had to live off campus for the first two weeks, which made the start even more chaotic.\nOn weekends, I’ve been grinding LeetCode problems and getting back into shape to play water polo. I’m also the international student representative for my cohort (2026/2027)."
   },
   {
-    "objectID": "about.html#background",
-    "href": "about.html#background",
-    "title": "About Me",
-    "section": "Background",
-    "text": "Background\nI studied mechatronics engineering, though that wasn’t where I started. I spent three years studying civil engineering before deciding to change my major.\nAlong the way, I had the opportunity to do an exchange abroad in Seoul, South Korea, at Yonsei University. If you’ve seen Parasite, you’ve seen where I studied."
+    "objectID": "posts/interaction-regression/index.html",
+    "href": "posts/interaction-regression/index.html",
+    "title": "Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra?",
+    "section": "",
+    "text": "Una pregunta que me hizo pensar: ¿por qué el efecto de una variable puede depender de otra? Lo voy a explicar con un ejemplo real: la cobertura privada de salud y la mortalidad por cáncer en tres estados.\nTe lo explico como a un compañero de clase. Primero juega con la gráfica y después vemos las fórmulas."
   },
   {
-    "objectID": "about.html#why-data-science",
-    "href": "about.html#why-data-science",
-    "title": "About Me",
-    "section": "Why Data Science",
-    "text": "Why Data Science\nI chose data science because my goal is to work as a data scientist in places where it’s hard to turn data into insight — and to help the people I work with make smarter decisions."
+    "objectID": "posts/interaction-regression/index.html#míralo-con-los-47-condados",
+    "href": "posts/interaction-regression/index.html#míralo-con-los-47-condados",
+    "title": "Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra?",
+    "section": "Míralo con los 47 condados",
+    "text": "Míralo con los 47 condados\nEl ejemplo viene del dataset cancer_data_lab4: 47 condados de 3 estados (Alabama con 14, California con 15 y Florida con 18). En el eje y va target_deathrate (las muertes por cáncer por cada 100,000 habitantes) y en el eje x va pct_private_coverage (el porcentaje de residentes con seguro privado). Ojo: para que la idea se vea clara, los puntos de la gráfica están acomodados a propósito (son ilustrativos, no las posiciones reales de los condados). Cambia entre los dos modelos y mueve x₀ (x-cero, el porcentaje de cobertura privada donde quieres predecir).\n\n  \n    Con interacción\n    Sin interacción (líneas paralelas)\n     Intervalos de Florida en x₀\n  \n  x₀ = % de cobertura privada (donde predecimos)\n  \n  \n  \n  \n  Puntos ilustrativos, no reales: están acomodados a propósito para que cada estado siga su pendiente. Lo que sí viene del output del laboratorio son las pendientes (−1.54, −0.72, +0.43), el IC de Alabama, y ŷ y los intervalos de Florida en x₀ = 45 %. Lo marcado como \"aprox.\" (el modelo sin interacción y los intervalos con x₀ distinto de 45 %) es un cálculo aproximado.\n\nCosas para probar:\n\nCon interacción, fíjate en que Florida sube (pendiente positiva) mientras Alabama y California bajan. Una sola pendiente no podría describir los tres estados.\nPasa a sin interacción: las tres rectas quedan paralelas. Ahora todos los estados “reaccionan” igual a la cobertura privada, y solo cambia el punto de partida.\nActiva Intervalos de Florida en x₀ y mueve el slider. La barra gruesa es el CI de la media y la barra fina con topes es el prediction interval."
   },
   {
-    "objectID": "about.html#outside-of-data-science",
-    "href": "about.html#outside-of-data-science",
-    "title": "About Me",
-    "section": "Outside of Data Science",
-    "text": "Outside of Data Science\nOutside of data science, I cook with friends, and I’m learning French — my goal is to speak it fluently by 2027. I love watching movies in French, and once I get there, Chinese is next. I also enjoy playing and watching tennis and golf."
+    "objectID": "posts/interaction-regression/index.html#la-idea-principal-en-palabras-sencillas",
+    "href": "posts/interaction-regression/index.html#la-idea-principal-en-palabras-sencillas",
+    "title": "Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra?",
+    "section": "La idea principal en palabras sencillas",
+    "text": "La idea principal en palabras sencillas\n\nSin interacción, el modelo supone que un punto más de cobertura privada cambia la mortalidad lo mismo en todos los estados. Cada estado puede empezar más alto o más bajo (otro intercepto), pero todos suben o bajan con la misma inclinación: líneas paralelas.\nCon interacción, dejas que cada estado tenga su propia pendiente. El efecto de la cobertura privada ya no es un número único: depende del estado."
+  },
+  {
+    "objectID": "posts/interaction-regression/index.html#las-fórmulas",
+    "href": "posts/interaction-regression/index.html#las-fórmulas",
+    "title": "Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra?",
+    "section": "Las fórmulas",
+    "text": "Las fórmulas\nSin interacción\ny = β₀ + β₁ · pct_private_coverage + β₂ · state + error\n\n\ny (la respuesta, target_deathrate): las muertes por cáncer por cada 100,000 habitantes de un condado.\n\n\nβ₀ (beta cero, el intercepto): el valor de y en el estado de referencia (Alabama) cuando la cobertura privada es 0 %.\n\n\nβ₁ (beta uno, la pendiente compartida): cuánto cambia y por cada punto porcentual más de cobertura privada.\n\n\npct_private_coverage (el porcentaje de residentes con seguro privado).\n\n\nβ₂ · state (el efecto del estado): state entra como variables dummy (variables indicadoras que valen 1 si el condado es de ese estado y 0 si no), una para California y otra para Florida. Cada una sube o baja la recta completa respecto a Alabama, pero sin cambiar su inclinación.\n\n\nerror (lo que el modelo no explica: el ruido propio de cada condado).\n\n\nCon interacción\ny = β₀ + β₁ · pct_private_coverage + β₂ · state + β₃ · (state × pct_private_coverage) + error\n\n\nLos símbolos β₀, β₁, β₂, y y error son los mismos de arriba.\n\n\nβ₃ (beta tres, el coeficiente de interacción): cuánto cambia la pendiente de un estado respecto al estado de referencia (Alabama). Hay uno para California y otro para Florida.\n\n\nstate × pct_private_coverage (el producto de las dos variables): es lo que “deja” que cada estado incline su propia recta.\n\n\nCómo leer el output de lm() (la función de R que ajusta el modelo lineal):\n\nLa fila pct_private_coverage no es una pendiente promedio: es la pendiente del estado de referencia, Alabama (−1.54).\nLas pendientes de los demás estados se obtienen sumando su término de interacción: la pendiente de cada uno es −1.54 + su propio β₃. Con las pendientes estimadas (−0.72 para California y +0.43 para Florida), eso significa que sus términos de interacción valen aproximadamente +0.82 y +1.97 (una resta de esos números).\nEl intervalo de confianza al 95 % de la pendiente de Alabama es (−2.58, −0.50). No incluye el 0, así que en Alabama la pendiente negativa es claramente distinta de cero."
+  },
+  {
+    "objectID": "posts/interaction-regression/index.html#una-analogía-el-fertilizante-y-el-tipo-de-suelo",
+    "href": "posts/interaction-regression/index.html#una-analogía-el-fertilizante-y-el-tipo-de-suelo",
+    "title": "Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra?",
+    "section": "Una analogía: el fertilizante y el tipo de suelo",
+    "text": "Una analogía: el fertilizante y el tipo de suelo\nPiensa en un fertilizante (la variable cuyo efecto quieres medir) y en el tipo de suelo (el estado). Sin interacción, supones que el fertilizante rinde igual en todos los suelos: cada suelo tiene su propia cosecha base, pero el fertilizante agrega lo mismo en todos. Con interacción, dejas que cada suelo tenga su propia respuesta: en uno el fertilizante ayuda mucho, en otro poco y en otro casi nada (o hasta estorba)."
+  },
+  {
+    "objectID": "posts/interaction-regression/index.html#los-tres-intervalos-para-florida-en-x₀-45",
+    "href": "posts/interaction-regression/index.html#los-tres-intervalos-para-florida-en-x₀-45",
+    "title": "Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra?",
+    "section": "Los tres intervalos para Florida en x₀ = 45 %",
+    "text": "Los tres intervalos para Florida en x₀ = 45 %\nPara un condado de Florida con 45 % de cobertura privada, estos son los números del laboratorio:\n\n\n\n\n\n\n\n\nIntervalo\nCenter\nRango\n\n\n\n\nLínea ajustada\nŷ (y hat, la predicción de la recta) = 169.99\nun solo punto\n\n\nCI de la media (confidence interval for the mean response)\nel mismo ŷ = 169.99\n(157.28, 182.69)\n\n\nPrediction interval\nel mismo ŷ = 169.99\n(131.77, 208.20)\n\n\n\n\nTodos se centran en el mismo ŷ. Solo cambia qué tan ancho es el intervalo.\nEl prediction interval es más ancho que el CI de la media porque, además de la incertidumbre de dónde está la recta, incluye el ruido de un condado individual (σ², sigma al cuadrado, la varianza del ruido).\nFrase clave: el CI habla del promedio de los condados de Florida con 45 % de cobertura; el prediction interval habla de un condado en particular.\n\n(Si quieres el detalle de por qué siempre pasa esto, lo expliqué en otro post.)"
+  },
+  {
+    "objectID": "posts/interaction-regression/index.html#para-recordar",
+    "href": "posts/interaction-regression/index.html#para-recordar",
+    "title": "Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra?",
+    "section": "Para recordar",
+    "text": "Para recordar\nSin interacción, todos comparten el efecto y solo cambia el punto de partida. Con interacción, el efecto mismo cambia según el grupo.\nConviene incluir una interacción cuando tienes una razón para pensar que el efecto no es igual en todos los grupos (aquí, que la cobertura privada no funciona igual en cada estado) y la gráfica lo respalda con pendientes distintas. Ojo: cada estado tiene pocos condados (14 a 18), así que sus pendientes son inciertas; por eso conviene confirmarlo con una prueba formal, como un F-test (una prueba que compara si los términos extra mejoran el ajuste)."
   },
   {
     "objectID": "posts/prediction-interval/index.html",
@@ -89,5 +166,26 @@
     "title": "Why is a prediction interval always wider than a confidence interval?",
     "section": "Remember this",
     "text": "Remember this\nThe CI is about the line. The prediction interval is about a point.\nUse the CI for the mean when you care about an average, for example the mean cancer mortality across Florida counties with 45% private coverage. Use the prediction interval when you care about a single case, for example the mortality of one particular county with 45% private coverage."
+  },
+  {
+    "objectID": "about.html#background",
+    "href": "about.html#background",
+    "title": "About Me",
+    "section": "Background",
+    "text": "Background\nI studied mechatronics engineering, though that wasn’t where I started. I spent three years studying civil engineering before deciding to change my major.\nAlong the way, I had the opportunity to do an exchange abroad in Seoul, South Korea, at Yonsei University. If you’ve seen Parasite, you’ve seen where I studied."
+  },
+  {
+    "objectID": "about.html#why-data-science",
+    "href": "about.html#why-data-science",
+    "title": "About Me",
+    "section": "Why Data Science",
+    "text": "Why Data Science\nI chose data science because my goal is to work as a data scientist in places where it’s hard to turn data into insight — and to help the people I work with make smarter decisions."
+  },
+  {
+    "objectID": "about.html#outside-of-data-science",
+    "href": "about.html#outside-of-data-science",
+    "title": "About Me",
+    "section": "Outside of Data Science",
+    "text": "Outside of Data Science\nOutside of data science, I cook with friends, and I’m learning French — my goal is to speak it fluently by 2027. I love watching movies in French, and once I get there, Chinese is next. I also enjoy playing and watching tennis and golf."
   }
 ]

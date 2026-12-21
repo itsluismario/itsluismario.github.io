@@ -1,0 +1,206 @@
+---
+title: "RSS vs TSS: what R² is really measuring"
+description: "In linear regression, what is the difference between RSS and TSS, and what does it have to do with R²? A simple explanation, with an interactive plot on simulated data."
+date: 2026-12-21
+categories: [statistics, mds]
+---
+
+```{=html}
+<style data-embed>
+.fm{margin:1.1em 0 .4em;padding:14px 16px;border-radius:12px;background:rgba(168,116,15,.09);text-align:center;font:italic 400 1.35rem/1.4 "Instrument Serif",Georgia,serif;overflow-x:auto}
+.where{margin:.2em 0 1.4em;padding-left:1.2em;font-size:.93rem;line-height:1.55}
+.where li{margin:.15em 0}
+.tldr{margin:1.2em 0;padding:14px 18px;border-left:4px solid #b5501c;border-radius:0 12px 12px 0;background:rgba(181,80,28,.08)}
+.tldr p{margin:0!important}
+#rs2{container-type:inline-size;margin:1.4em 0 1.6em;padding:20px 22px 18px;border-radius:16px;background:#1b1b1b;color:#e9e6df;font:400 15px/1.4 "Instrument Sans",system-ui,sans-serif}
+#rs2 .row{display:grid;grid-template-columns:230px 1fr 60px;align-items:center;gap:6px 16px;margin:0 0 8px}
+#rs2 .row label{font-size:14.5px;line-height:1.25}
+#rs2 .row output{font:600 15px/1 "IBM Plex Mono",monospace;text-align:right}
+#rs2 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;margin:0;border-radius:3px;background:#34322f;outline:none}
+#rs2 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#1b1b1b;border:1.5px solid #8d8a84;cursor:pointer}
+#rs2 input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#1b1b1b;border:1.5px solid #8d8a84;cursor:pointer}
+#rs2 .slw{position:relative}
+#rs2 .tick{position:absolute;top:-9px;width:2px;height:24px;background:#7c6fe0;border-radius:1px;pointer-events:none}
+#rs2 .tick span{position:absolute;top:26px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;color:#a79cf0}
+#rs2 .pn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+#rs2 .card{padding:10px 10px 4px;border-radius:14px;background:#222120;box-shadow:inset 0 0 0 1px #34322f}
+#rs2 .card h4{margin:0;font:700 14px/1.25 "Instrument Sans",system-ui,sans-serif;color:#fff}
+#rs2 .card p{margin:2px 0 2px;font-size:12px;color:#a9a59c}
+#rs2 svg{display:block;width:100%;height:auto}
+#rs2 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#rs2 .tile{padding:10px 14px 12px;border-radius:12px;background:#262523;font-size:13.5px;color:#b9b5ac}
+#rs2 .tile b{display:block;margin-top:2px;font:600 24px/1.1 "Instrument Sans",system-ui,sans-serif;color:#fff}
+#rs2 .btns{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px}
+#rs2 button{appearance:none;font:inherit;font-size:14.5px;color:#e9e6df;background:none;border:1px solid #55524c;border-radius:10px;padding:10px 16px;cursor:pointer}
+#rs2 button:hover{background:#2a2825}
+#rs2 .msg{font-size:14px;color:#a79cf0}
+#rs2 .note{margin:12px 0 0;font-size:12.5px;line-height:1.45;color:#9b978f}
+@container (max-width:700px){#rs2 .tile{font-size:12px;padding:8px 10px}#rs2 .tile b{font-size:20px}
+  #rs2 .row{grid-template-columns:1fr 56px}#rs2 .row .slw{grid-column:1 / -1;grid-row:2}
+  #rs2 .pn{grid-template-columns:1fr 1fr}#rs2 .tiles{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+```
+
+A question I got stuck on: **in linear regression, what is the difference between RSS and TSS, and what does it have to do with R²?**
+
+::: {.tldr}
+**TSS** is how wrong you are when you always guess the average. **RSS** is how wrong you are when you use your line. **R²** tells you how much of the first number your line got rid of.
+:::
+
+Let me explain it like I would to a classmate. First play with the plot, then I'll walk through the formulas.
+
+## See both distances at once
+
+All the points below are **simulated** in your browser with a fixed random seed (the labels are about studying, but the numbers are made up). They are not real data. The two plots show the **same points**. On the left, each point has a segment to **your line** (that is what RSS adds up). On the right, each point has a segment to **the average** (that is what TSS adds up). Move the line and watch the left plot change while the right one stays put.
+
+```{=html}
+<div id="rs2">
+  <div class="row"><label for="rs2-b">Slope b (how many points of score the line gains per extra hour of study)</label><div class="slw"><input id="rs2-b" type="range" min="-2" max="12" step="0.05" value="4"><div class="tick" id="rs2-tb"><span>least squares</span></div></div><output id="rs2-bv"></output></div>
+  <div class="row"><label for="rs2-a">Intercept a (the height of the line at 0 hours)</label><div class="slw"><input id="rs2-a" type="range" min="-20" max="80" step="0.5" value="25"><div class="tick" id="rs2-ta"><span>least squares</span></div></div><output id="rs2-av"></output></div>
+  <div class="row"><label for="rs2-s">Noise σ (sigma, how scattered the points are around the true trend)</label><div class="slw"><input id="rs2-s" type="range" min="0" max="15" step="0.5" value="8"></div><output id="rs2-sv"></output></div>
+  <div class="pn">
+    <div class="card"><h4>RSS: points to the fitted line</h4><p>Segments to ŷ (y hat, what the line predicts)</p><svg id="rs2-l" viewBox="0 0 480 360" role="img" aria-label="Simulated points with the fitted line and the vertical distance from each point to the line"></svg></div>
+    <div class="card"><h4>TSS: points to the mean of y</h4><p>Segments to ȳ (y bar, the average of y)</p><svg id="rs2-m" viewBox="0 0 480 360" role="img" aria-label="The same points with the mean of y and the vertical distance from each point to the mean"></svg></div>
+  </div>
+  <div class="tiles" id="rs2-tiles"></div>
+  <div class="btns"><button type="button" id="rs2-ls">Put the best line (least squares)</button><button type="button" id="rs2-avg">Put the average (R² = 0)</button><span class="msg" id="rs2-msg"></span></div>
+  <p class="note">Simulated data, not real (true trend: score = 15 + 6 × hours, plus random noise). The dotted white line on the left is the least squares line, and the purple marks on the sliders show its slope and intercept.</p>
+</div>
+```
+
+Things to try:
+
+- Click **Put the best line (least squares)**. The segments on the left get as short as they can possibly be, and RSS reaches its smallest possible value.
+- Click **Put the average**. The line becomes flat at ȳ, the left plot looks exactly like the right one, **RSS = TSS** and R² = 0.
+- Set **Noise σ** to 0 and put the best line. All the points fall on the line, so **RSS = 0** and **R² = 1**.
+- Tilt the line far away from the best one. RSS goes above TSS and R² goes **negative**: that line is worse than just guessing the average. (This can only happen because we are no longer using least squares.)
+
+## RSS and TSS in one table
+
+| Metric | Distance of each point to… | What it means |
+|---|---|---|
+| RSS | the fitted line ŷ (y hat, the value our line predicts) | What our model does **not** explain. It depends on the line. |
+| TSS | the mean ȳ (y bar, the average of all the y values) | The total variation, with **no model** at all. It never changes. |
+
+## The formulas
+
+**RSS**
+
+```{=html}
+<div class="fm">RSS = Σ (yᵢ − ŷᵢ)²</div>
+```
+
+<ul class="where">
+<li>RSS (residual sum of squares): the sum of the squared errors with respect to the line, or what the model does not explain.</li>
+<li>Σ (sigma, the sum sign): add up the term next to it over all the points.</li>
+<li>yᵢ (y-i): the real value of the i-th point.</li>
+<li>ŷᵢ (y-hat-i): the value our line predicts for that same point.</li>
+<li>(yᵢ − ŷᵢ) (the residual): the vertical distance from the point to the line. The purple segments in the left plot.</li>
+<li>² (the square): so that misses above and below the line don't cancel each other, and big misses count more.</li>
+</ul>
+
+**TSS**
+
+```{=html}
+<div class="fm">TSS = Σ (yᵢ − ȳ)²</div>
+```
+
+<ul class="where">
+<li>TSS (total sum of squares): the total variation of y around its average, before using any model.</li>
+<li>ȳ (y bar): the average of all the y values. The dashed horizontal line in the right plot.</li>
+<li>(yᵢ − ȳ): the vertical distance from the point to the average. The rust-colored segments in the right plot.</li>
+</ul>
+
+**R²**
+
+```{=html}
+<div class="fm">R² = 1 − RSS / TSS</div>
+```
+
+<ul class="where">
+<li>R² (R-squared, the coefficient of determination): the fraction of the total variation that our line explained.</li>
+<li>RSS / TSS (the ratio): the fraction of the variation that is **left over** after using the line. So 1 minus that is what the line **did** explain.</li>
+</ul>
+
+## In plain words
+
+- **TSS doesn't depend on your line.** It is the error of a "model" that always predicts the average, no matter what x is. It is the baseline.
+- **RSS does depend on your line**, and least squares (the method that picks the line by minimizing the sum of squared errors) finds the line that makes it as small as possible. That is the line the **best line** button puts there: no other line has a smaller RSS.
+- That is why **R² is the fraction of the variation your line explained, compared with having no model.** You start from TSS (the error with no model), you end at RSS (the error with your line), and R² says how much of the gap you closed.
+- **The two extremes:**
+    - If **RSS = TSS**, then R² = 0: the line doesn't help more than the average.
+    - If **RSS = 0**, then R² = 1: the line passes through every single point.
+
+## An analogy: guessing the grades of a class
+
+Imagine you have to guess the grade of every student in a class, but you know nothing about them. Your best bet is to always say the **class average**. You will be wrong by some amount: that total error is the **TSS**.
+
+Now someone gives you the **hours of study** of each person, and you use them to adjust your guess: more hours, higher grade. You are wrong by less. That smaller total error is the **RSS**.
+
+**R² is how much you improved** compared with always saying the average.
+
+## Remember this
+
+**TSS is the error with no model, RSS is the error with your model, and R² is the fraction of the gap you closed.**
+
+One warning: **RSS never goes up when you add variables to the model**, even if those variables are useless (and R² never goes down). So a bigger R² doesn't mean a better model. To choose between models we use metrics that punish extra variables, like Cp (Mallows' Cp, a score that adds a penalty for each variable) or adjusted R² (R² corrected for the number of variables).
+
+```{=html}
+<script data-embed>
+(function () {
+  var root = document.getElementById('rs2'); if (!root || root.getAttribute('data-ready')) return; root.setAttribute('data-ready', '1');
+  var $ = function (id) { return document.getElementById(id); };
+  var LIN = '#6b5bd6', RUS = '#b5502c', TXT = '#e9e6df', DIM = '#9b978f', N = 12, i;
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var r = rng(20261229), Z = [], XS = [];
+  for (i = 0; i < N; i++) { var u = r() || 1e-9, v = r(); Z.push(Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)); XS.push(0.6 + 8.8 * (((i + 1) * 0.6180339887) % 1)); }
+  var W = 480, H = 330, M = { l: 40, r: 14, t: 16, b: 36 }, Y0 = 0, Y1 = 100;
+  var sx = function (x) { return M.l + x / 10 * (W - M.l - M.r); }, sy = function (y) { return H - M.b - (y - Y0) / (Y1 - Y0) * (H - M.t - M.b); };
+  var fmt = function (v) { return Math.round(v).toLocaleString('en-US'); };
+  var BMIN = -2, BMAX = 12, AMIN = -20, AMAX = 80;
+  var S = {};
+  function sample(sig) {
+    var x = [], y = [], xb = 0, yb = 0, k;
+    for (k = 0; k < N; k++) { x.push(XS[k]); y.push(15 + 6 * XS[k] + sig * Z[k]); xb += x[k]; yb += y[k]; }
+    xb /= N; yb /= N;
+    var Sxx = 0, Sxy = 0; for (k = 0; k < N; k++) { Sxx += (x[k] - xb) * (x[k] - xb); Sxy += (x[k] - xb) * (y[k] - yb); }
+    var bLS = Sxy / Sxx; S = { x: x, y: y, xb: xb, yb: yb, bLS: bLS, aLS: yb - bLS * xb };
+  }
+  function frame(svg) {
+    var g = '<path d="M' + M.l + ',' + M.t + ' V' + (H - M.b) + ' H' + (W - M.r) + '" fill="none" stroke="#5b5852" stroke-width="1.4"/>';
+    g += '<text x="' + (M.l + 8) + '" y="' + (M.t + 8) + '" font-size="13" fill="' + TXT + '">y</text><text x="' + (W - M.r - 4) + '" y="' + (H - M.b + 24) + '" text-anchor="end" font-size="13" fill="' + TXT + '">x</text>';
+    return g;
+  }
+  function pts(g) { for (var k = 0; k < N; k++) g += '<circle cx="' + sx(S.x[k]) + '" cy="' + sy(S.y[k]) + '" r="5.2" fill="#f2f0ea"/>'; return g; }
+  function draw() {
+    var sig = +$('rs2-s').value, b = +$('rs2-b').value, a = +$('rs2-a').value; sample(sig);
+    $('rs2-bv').textContent = b.toFixed(2); $('rs2-av').textContent = a.toFixed(1); $('rs2-sv').textContent = sig.toFixed(1);
+    var yh = function (x) { return a + b * x; }, rss = 0, tss = 0, k;
+    for (k = 0; k < N; k++) { var e = S.y[k] - yh(S.x[k]); rss += e * e; tss += (S.y[k] - S.yb) * (S.y[k] - S.yb); }
+    var r2 = 1 - rss / tss;
+    var cl = '<defs><clipPath id="rs2-c"><rect x="' + M.l + '" y="' + M.t + '" width="' + (W - M.l - M.r) + '" height="' + (H - M.t - M.b) + '"/></clipPath></defs>' + frame();
+    cl += '<g clip-path="url(#rs2-c)">';
+    cl += '<line x1="' + sx(0) + '" y1="' + sy(S.aLS) + '" x2="' + sx(10) + '" y2="' + sy(S.aLS + S.bLS * 10) + '" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="2 5"/>';
+    for (k = 0; k < N; k++) cl += '<line x1="' + sx(S.x[k]) + '" x2="' + sx(S.x[k]) + '" y1="' + sy(S.y[k]) + '" y2="' + sy(yh(S.x[k])) + '" stroke="' + LIN + '" stroke-width="2.4"/>';
+    cl += '<line x1="' + sx(0) + '" y1="' + sy(yh(0)) + '" x2="' + sx(10) + '" y2="' + sy(yh(10)) + '" stroke="' + LIN + '" stroke-width="3"/>';
+    cl += '</g>'; cl = pts(cl);
+    $('rs2-l').innerHTML = cl;
+    var cm = '<defs><clipPath id="rs2-c2"><rect x="' + M.l + '" y="' + M.t + '" width="' + (W - M.l - M.r) + '" height="' + (H - M.t - M.b) + '"/></clipPath></defs>' + frame();
+    for (k = 0; k < N; k++) cm += '<line x1="' + sx(S.x[k]) + '" x2="' + sx(S.x[k]) + '" y1="' + sy(S.y[k]) + '" y2="' + sy(S.yb) + '" stroke="' + RUS + '" stroke-width="2.4"/>';
+    cm += '<line x1="' + M.l + '" x2="' + (W - M.r) + '" y1="' + sy(S.yb) + '" y2="' + sy(S.yb) + '" stroke="' + RUS + '" stroke-width="2.4" stroke-dasharray="7 5"/><text x="' + (W - M.r - 4) + '" y="' + (sy(S.yb) - 8) + '" text-anchor="end" font-size="12.5" fill="#e08a62">ȳ (the mean)</text>';
+    cm = pts(cm);
+    $('rs2-m').innerHTML = cm;
+    $('rs2-tiles').innerHTML = '<div class="tile">RSS<b>' + fmt(rss) + '</b></div><div class="tile">TSS<b>' + fmt(tss) + '</b></div><div class="tile">R² = 1 − RSS/TSS<b>' + (Math.abs(r2) < 0.0005 ? '0.00' : r2.toFixed(2)) + '</b></div>';
+    var pos = function (id, val, lo, hi) { var f = (val - lo) / (hi - lo); $(id).style.left = 'calc(' + (f * 100) + '% + ' + (14 - f * 28) + 'px - 1px)'; $(id).style.display = (f < 0 || f > 1) ? 'none' : ''; };
+    pos('rs2-tb', S.bLS, BMIN, BMAX); pos('rs2-ta', S.aLS, AMIN, AMAX);
+    var atLS = Math.abs(b - S.bLS) < 0.1 && Math.abs(a - S.aLS) < 1, atAvg = Math.abs(b) < 0.06 && Math.abs(a - S.yb) < 0.8;
+    $('rs2-msg').textContent = rss < 1e-6 ? 'RSS = 0: the line passes through every point, so R² = 1.' : atAvg ? 'This line is just the average: RSS = TSS, so R² = 0.' : atLS ? 'This is the least squares line: the smallest RSS possible.' : (rss > tss ? 'RSS is bigger than TSS: this line is worse than the average, so R² is negative.' : '');
+  }
+  $('rs2-ls').addEventListener('click', function () { sample(+$('rs2-s').value); $('rs2-b').value = S.bLS.toFixed(2); $('rs2-a').value = S.aLS.toFixed(1); draw(); });
+  $('rs2-avg').addEventListener('click', function () { sample(+$('rs2-s').value); $('rs2-b').value = 0; $('rs2-a').value = S.yb.toFixed(1); draw(); });
+  ['rs2-b', 'rs2-a', 'rs2-s'].forEach(function (id) { $(id).addEventListener('input', draw); });
+  draw();
+})();
+</script>
+```

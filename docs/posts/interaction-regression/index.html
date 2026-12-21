@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-21">
+<meta name="description" content="Un ejemplo con cobertura privada de salud y mortalidad por cáncer en 47 condados de Alabama, California y Florida, con una gráfica interactiva.">
+
+<title>Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra? – Luis Mario</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-445b8638c3d06994fee0907d791121c4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="../../styles.css">
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-search-results"></div>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#míralo-con-los-47-condados" id="toc-míralo-con-los-47-condados" class="nav-link active" data-scroll-target="#míralo-con-los-47-condados">Míralo con los 47 condados</a></li>
+  <li><a href="#la-idea-principal-en-palabras-sencillas" id="toc-la-idea-principal-en-palabras-sencillas" class="nav-link" data-scroll-target="#la-idea-principal-en-palabras-sencillas">La idea principal en palabras sencillas</a></li>
+  <li><a href="#las-fórmulas" id="toc-las-fórmulas" class="nav-link" data-scroll-target="#las-fórmulas">Las fórmulas</a></li>
+  <li><a href="#una-analogía-el-fertilizante-y-el-tipo-de-suelo" id="toc-una-analogía-el-fertilizante-y-el-tipo-de-suelo" class="nav-link" data-scroll-target="#una-analogía-el-fertilizante-y-el-tipo-de-suelo">Una analogía: el fertilizante y el tipo de suelo</a></li>
+  <li><a href="#los-tres-intervalos-para-florida-en-x₀-45" id="toc-los-tres-intervalos-para-florida-en-x₀-45" class="nav-link" data-scroll-target="#los-tres-intervalos-para-florida-en-x₀-45">Los tres intervalos para Florida en x₀ = 45 %</a></li>
+  <li><a href="#para-recordar" id="toc-para-recordar" class="nav-link" data-scroll-target="#para-recordar">Para recordar</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+<div id="sitebar" role="navigation" aria-label="Site"></div>
+<script>
+(function () {
+  var l = document.querySelector('link[href$="styles.css"]');
+  var base = l ? l.getAttribute('href').replace(/styles\.css.*$/, '') : '';
+  var onBlog = /(^|\/)blog(\.html)?\/?$/.test(location.pathname);
+  var h = '<a class="sb" href="' + base + 'map/index.html">\u2190 Back to the map</a>';
+  if (!onBlog) h = '<a class="sb" href="' + base + 'blog.html">\u2190 All posts</a>' + h;
+  var el = document.getElementById('sitebar');
+  if (el) {
+    el.innerHTML = h;
+    // Quarto lo mete dentro de la tarjeta del contenido: lo subimos al inicio del body
+    document.body.insertBefore(el, document.body.firstChild);
+  }
+})();
+</script>
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Regresión con interacción: ¿por qué el efecto de una variable puede depender de otra?</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">statistics</div>
+    <div class="quarto-category">mds</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    Un ejemplo con cobertura privada de salud y mortalidad por cáncer en 47 condados de Alabama, California y Florida, con una gráfica interactiva.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 21, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<style data-embed="">
+.fm{margin:1.1em 0 .4em;padding:14px 16px;border-radius:12px;background:rgba(168,116,15,.09);text-align:center;font:italic 400 1.25rem/1.45 "Instrument Serif",Georgia,serif;overflow-x:auto}
+.where{margin:.2em 0 1.4em;padding-left:1.2em;font-size:.93rem;line-height:1.55}
+.where li{margin:.15em 0}
+.tldr{margin:1.2em 0;padding:14px 18px;border-left:4px solid #b5501c;border-radius:0 12px 12px 0;background:rgba(181,80,28,.08)}
+.tldr p{margin:0!important}
+#ix{container-type:inline-size;margin:1.4em 0 1.6em;padding:20px 22px 18px;border-radius:16px;background:#1b1b1b;color:#e9e6df;font:400 15px/1.4 "Instrument Sans",system-ui,sans-serif}
+#ix .btns{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:0 0 14px}
+#ix button{appearance:none;font:inherit;font-size:14.5px;color:#e9e6df;background:none;border:1px solid #55524c;border-radius:10px;padding:9px 16px;cursor:pointer}
+#ix button:hover{background:#2a2825}
+#ix button[aria-pressed="true"]{background:#34322f;border-color:#8d8a84;color:#fff}
+#ix .chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#c9c5bc;cursor:pointer}
+#ix .chk input{width:16px;height:16px;accent-color:#d36a3f}
+#ix .chk.off{opacity:.45;cursor:not-allowed}
+#ix .row{display:grid;grid-template-columns:270px 1fr 54px;align-items:center;gap:6px 16px;margin:0 0 12px}
+#ix .row label{font-size:14.5px;line-height:1.25}
+#ix .row output{font:600 15px/1 "IBM Plex Mono",monospace;text-align:right}
+#ix input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;margin:0;border-radius:3px;background:#34322f;outline:none}
+#ix input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#1b1b1b;border:1.5px solid #8d8a84;cursor:pointer}
+#ix input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#1b1b1b;border:1.5px solid #8d8a84;cursor:pointer}
+#ix .card{padding:10px 10px 4px;border-radius:14px;background:#222120;box-shadow:inset 0 0 0 1px #34322f}
+#ix svg{display:block;width:100%;height:auto}
+#ix .iv{min-height:1.5em;margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:#e0b49f}
+#ix .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+#ix .tile{padding:10px 14px 12px;border-radius:12px;background:#262523;border-left:4px solid var(--c);font-size:13.5px;color:#b9b5ac}
+#ix .tile b{display:block;margin-top:2px;font:600 24px/1.1 "Instrument Sans",system-ui,sans-serif;color:#fff}
+#ix .tile small{display:block;margin-top:3px;font-size:12px;color:#a79cf0}
+#ix .ph{margin:12px 2px 0;font-size:14.5px;line-height:1.45;color:#e9e6df}
+#ix .note{margin:10px 2px 0;font-size:12.5px;line-height:1.45;color:#9b978f}
+@container (max-width:620px){
+  #ix .row{grid-template-columns:1fr 50px}#ix .row input{grid-column:1 / -1;grid-row:2}
+  #ix .tiles{grid-template-columns:1fr}
+}
+</style>
+<p>Una pregunta que me hizo pensar: <strong>¿por qué el efecto de una variable puede depender de otra?</strong> Lo voy a explicar con un ejemplo real: la cobertura privada de salud y la mortalidad por cáncer en tres estados.</p>
+<div class="tldr">
+<p><strong>Sin interacción</strong> (<em>sin</em> que el efecto cambie), los tres estados comparten la misma pendiente y solo cambia su punto de partida: son líneas paralelas. <strong>Con interacción</strong>, cada estado tiene su propia pendiente: el efecto de la cobertura privada <strong>depende del estado</strong>.</p>
+</div>
+<p>Te lo explico como a un compañero de clase. Primero juega con la gráfica y después vemos las fórmulas.</p>
+<section id="míralo-con-los-47-condados" class="level2">
+<h2 class="anchored" data-anchor-id="míralo-con-los-47-condados">Míralo con los 47 condados</h2>
+<p>El ejemplo viene del dataset <code>cancer_data_lab4</code>: <strong>47 condados</strong> de 3 estados (Alabama con 14, California con 15 y Florida con 18). En el eje y va <code>target_deathrate</code> (las muertes por cáncer por cada 100,000 habitantes) y en el eje x va <code>pct_private_coverage</code> (el porcentaje de residentes con seguro privado). Ojo: para que la idea se vea clara, <strong>los puntos de la gráfica están acomodados a propósito</strong> (son ilustrativos, no las posiciones reales de los condados). Cambia entre los dos modelos y mueve x₀ (x-cero, el porcentaje de cobertura privada donde quieres predecir).</p>
+<div id="ix">
+  <div class="btns">
+    <button type="button" id="ix-m1" aria-pressed="true">Con interacción</button>
+    <button type="button" id="ix-m0" aria-pressed="false">Sin interacción (líneas paralelas)</button>
+    <label class="chk" id="ix-cl"><input type="checkbox" id="ix-ck"> Intervalos de Florida en x₀</label>
+  </div>
+  <div class="row"><label for="ix-x">x₀ = % de cobertura privada (donde predecimos)</label><input id="ix-x" type="range" min="37" max="70" step="1" value="45"><output id="ix-xv"></output></div>
+  <div class="card"><svg id="ix-svg" viewbox="0 0 900 470" role="img" aria-label="Nube de puntos de 47 condados de tres estados con las rectas de regresión"></svg></div>
+  <div class="iv" id="ix-iv"></div>
+  <div class="tiles" id="ix-tiles"></div>
+  <p class="ph" id="ix-ph"></p>
+  <p class="note">Puntos ilustrativos, no reales: están acomodados a propósito para que cada estado siga su pendiente. Lo que sí viene del output del laboratorio son las pendientes (−1.54, −0.72, +0.43), el IC de Alabama, y ŷ y los intervalos de Florida en x₀ = 45 %. Lo marcado como "aprox." (el modelo sin interacción y los intervalos con x₀ distinto de 45 %) es un cálculo aproximado.</p>
+</div>
+<p>Cosas para probar:</p>
+<ul>
+<li>Con <strong>interacción</strong>, fíjate en que Florida sube (pendiente positiva) mientras Alabama y California bajan. Una sola pendiente no podría describir los tres estados.</li>
+<li>Pasa a <strong>sin interacción</strong>: las tres rectas quedan paralelas. Ahora todos los estados “reaccionan” igual a la cobertura privada, y solo cambia el punto de partida.</li>
+<li>Activa <strong>Intervalos de Florida en x₀</strong> y mueve el slider. La barra gruesa es el CI de la media y la barra fina con topes es el prediction interval.</li>
+</ul>
+</section>
+<section id="la-idea-principal-en-palabras-sencillas" class="level2">
+<h2 class="anchored" data-anchor-id="la-idea-principal-en-palabras-sencillas">La idea principal en palabras sencillas</h2>
+<ul>
+<li><strong>Sin interacción</strong>, el modelo supone que un punto más de cobertura privada cambia la mortalidad <strong>lo mismo en todos los estados</strong>. Cada estado puede empezar más alto o más bajo (otro intercepto), pero todos suben o bajan con la misma inclinación: líneas <strong>paralelas</strong>.</li>
+<li><strong>Con interacción</strong>, dejas que cada estado tenga <strong>su propia pendiente</strong>. El efecto de la cobertura privada ya no es un número único: <strong>depende del estado</strong>.</li>
+</ul>
+</section>
+<section id="las-fórmulas" class="level2">
+<h2 class="anchored" data-anchor-id="las-fórmulas">Las fórmulas</h2>
+<p><strong>Sin interacción</strong></p>
+<div class="fm">y = β₀ + β₁ · pct_private_coverage + β₂ · state + error</div>
+<ul class="where">
+<li>
+y (la respuesta, <code>target_deathrate</code>): las muertes por cáncer por cada 100,000 habitantes de un condado.
+</li>
+<li>
+β₀ (beta cero, el intercepto): el valor de y en el estado de referencia (Alabama) cuando la cobertura privada es 0 %.
+</li>
+<li>
+β₁ (beta uno, la pendiente compartida): cuánto cambia y por cada punto porcentual más de cobertura privada.
+</li>
+<li>
+pct_private_coverage (el porcentaje de residentes con seguro privado).
+</li>
+<li>
+β₂ · state (el efecto del estado): <code>state</code> entra como variables dummy (variables indicadoras que valen 1 si el condado es de ese estado y 0 si no), una para California y otra para Florida. Cada una <strong>sube o baja la recta completa</strong> respecto a Alabama, pero sin cambiar su inclinación.
+</li>
+<li>
+error (lo que el modelo no explica: el ruido propio de cada condado).
+</li>
+</ul>
+<p><strong>Con interacción</strong></p>
+<div class="fm">y = β₀ + β₁ · pct_private_coverage + β₂ · state + β₃ · (state × pct_private_coverage) + error</div>
+<ul class="where">
+<li>
+Los símbolos β₀, β₁, β₂, y y error son los mismos de arriba.
+</li>
+<li>
+β₃ (beta tres, el coeficiente de interacción): cuánto cambia la <strong>pendiente</strong> de un estado respecto al estado de referencia (Alabama). Hay uno para California y otro para Florida.
+</li>
+<li>
+state × pct_private_coverage (el producto de las dos variables): es lo que “deja” que cada estado incline su propia recta.
+</li>
+</ul>
+<p><strong>Cómo leer el output de <code>lm()</code></strong> (la función de R que ajusta el modelo lineal):</p>
+<ul>
+<li>La fila <code>pct_private_coverage</code> <strong>no es una pendiente promedio</strong>: es la pendiente del estado de referencia, Alabama (<strong>−1.54</strong>).</li>
+<li>Las pendientes de los demás estados se obtienen <strong>sumando</strong> su término de interacción: la pendiente de cada uno es −1.54 + su propio β₃. Con las pendientes estimadas (−0.72 para California y +0.43 para Florida), eso significa que sus términos de interacción valen aproximadamente +0.82 y +1.97 (una resta de esos números).</li>
+<li>El intervalo de confianza al 95 % de la pendiente de Alabama es <strong>(−2.58, −0.50)</strong>. No incluye el 0, así que en Alabama la pendiente negativa es claramente distinta de cero.</li>
+</ul>
+</section>
+<section id="una-analogía-el-fertilizante-y-el-tipo-de-suelo" class="level2">
+<h2 class="anchored" data-anchor-id="una-analogía-el-fertilizante-y-el-tipo-de-suelo">Una analogía: el fertilizante y el tipo de suelo</h2>
+<p>Piensa en un <strong>fertilizante</strong> (la variable cuyo efecto quieres medir) y en el <strong>tipo de suelo</strong> (el estado). <em>Sin interacción</em>, supones que el fertilizante rinde igual en todos los suelos: cada suelo tiene su propia cosecha base, pero el fertilizante agrega lo mismo en todos. <em>Con interacción</em>, dejas que cada suelo tenga <strong>su propia respuesta</strong>: en uno el fertilizante ayuda mucho, en otro poco y en otro casi nada (o hasta estorba).</p>
+</section>
+<section id="los-tres-intervalos-para-florida-en-x₀-45" class="level2">
+<h2 class="anchored" data-anchor-id="los-tres-intervalos-para-florida-en-x₀-45">Los tres intervalos para Florida en x₀ = 45 %</h2>
+<p>Para un condado de Florida con 45 % de cobertura privada, estos son los números del laboratorio:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Intervalo</th>
+<th>Center</th>
+<th>Rango</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Línea ajustada</td>
+<td>ŷ (y hat, la predicción de la recta) = 169.99</td>
+<td>un solo punto</td>
+</tr>
+<tr class="even">
+<td>CI de la media (confidence interval for the mean response)</td>
+<td>el mismo ŷ = 169.99</td>
+<td>(157.28, 182.69)</td>
+</tr>
+<tr class="odd">
+<td>Prediction interval</td>
+<td>el mismo ŷ = 169.99</td>
+<td>(131.77, 208.20)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Todos se centran en el mismo ŷ.</strong> Solo cambia qué tan ancho es el intervalo.</li>
+<li><strong>El prediction interval es más ancho</strong> que el CI de la media porque, además de la incertidumbre de dónde está la recta, incluye el <strong>ruido de un condado individual</strong> (σ², sigma al cuadrado, la varianza del ruido).</li>
+<li><strong>Frase clave:</strong> el CI habla del <strong>promedio</strong> de los condados de Florida con 45 % de cobertura; el prediction interval habla de <strong>un condado en particular</strong>.</li>
+</ul>
+<p>(Si quieres el detalle de por qué siempre pasa esto, lo expliqué en <a href="../../posts/prediction-interval/index.html">otro post</a>.)</p>
+</section>
+<section id="para-recordar" class="level2">
+<h2 class="anchored" data-anchor-id="para-recordar">Para recordar</h2>
+<p><strong>Sin interacción, todos comparten el efecto y solo cambia el punto de partida. Con interacción, el efecto mismo cambia según el grupo.</strong></p>
+<p>Conviene incluir una interacción cuando tienes una razón para pensar que el efecto <strong>no es igual en todos los grupos</strong> (aquí, que la cobertura privada no funciona igual en cada estado) y la gráfica lo respalda con pendientes distintas. Ojo: cada estado tiene pocos condados (14 a 18), así que sus pendientes son inciertas; por eso conviene confirmarlo con una prueba formal, como un F-test (una prueba que compara si los términos extra mejoran el ajuste).</p>
+<script data-embed="">
+(function () {
+  var root = document.getElementById('ix'); if (!root || root.getAttribute('data-ready')) return; root.setAttribute('data-ready', '1');
+  var $ = function (id) { return document.getElementById(id); };
+  /* puntos ILUSTRATIVOS (no son las posiciones reales de los condados): acomodados para que cada estado siga su pendiente */
+  var PTS = {
+    AL: [[41.3,227.9],[44.8,204.5],[48.6,218.1],[50.9,216.6],[52.4,207.8],[55.1,219.9],[60.2,217.6],[62.4,184.0],[64.3,180.2],[66.6,199.4],[70.7,201.4],[74.3,158.7],[76.8,175.3],[78.5,162.6]],
+    CA: [[45.3,149.8],[46.8,148.2],[49.3,163.4],[50.8,135.6],[51.6,170.9],[53.5,166.9],[56.0,154.3],[59.5,138.9],[61.2,139.0],[61.3,175.6],[64.7,138.8],[66.7,133.6],[68.4,142.3],[69.1,138.0],[71.6,139.3]],
+    FL: [[37.3,173.0],[38.7,161.8],[40.4,167.7],[43.7,162.2],[44.4,154.6],[47.7,192.5],[49.6,182.5],[51.2,151.1],[52.9,175.3],[54.3,172.4],[56.0,178.3],[59.1,172.9],[60.0,192.6],[62.4,192.5],[64.6,158.5],[64.7,187.2],[67.6,185.9],[70.5,165.4]]
+  };
+  var KEYS = ['AL', 'CA', 'FL'], NAME = { AL: 'Alabama', CA: 'California', FL: 'Florida' }, COL = { AL: '#7c6fe0', CA: '#4aa37a', FL: '#d36a3f' }, SLOPE = { AL: -1.54, CA: -0.72, FL: 0.43 };
+  var YH45 = 169.9852, CIH = 12.705, PIH = 38.215, NF = 18;
+  var ST = {}, Sxy = 0, Sxx = 0;
+  KEYS.forEach(function (k) {
+    var p = PTS[k], n = p.length, mx = 0, my = 0, i; p.forEach(function (q) { mx += q[0]; my += q[1]; }); mx /= n; my /= n;
+    var sxx = 0, sxy = 0, lo = 99, hi = 0; p.forEach(function (q) { sxx += (q[0] - mx) * (q[0] - mx); sxy += (q[0] - mx) * (q[1] - my); lo = Math.min(lo, q[0]); hi = Math.max(hi, q[0]); });
+    ST[k] = { n: n, mx: mx, my: my, sxx: sxx, lo: lo, hi: hi }; Sxy += sxy; Sxx += sxx;
+  });
+  var BC = Sxy / Sxx; /* pendiente común aproximada (modelo sin interacción) */
+  /* h de Florida en x0 = 45 sale de los intervalos del laboratorio; la forma 1/n + (x - xbar)^2 / Sxx se calibra con ese valor */
+  var R = PIH / CIH, H45 = 1 / (R * R - 1), TS = PIH / Math.sqrt(1 + H45), SXXF = Math.pow(45 - ST.FL.mx, 2) / (H45 - 1 / NF);
+  var hF = function (x) { return 1 / NF + Math.pow(x - ST.FL.mx, 2) / SXXF; };
+  var W = 900, H = 470, M = { l: 64, r: 22, t: 34, b: 52 }, XA = 30, XB = 85, YA = 120, YB = 240;
+  var sx = function (x) { return M.l + (x - XA) / (XB - XA) * (W - M.l - M.r); }, sy = function (y) { return H - M.b - (y - YA) / (YB - YA) * (H - M.t - M.b); };
+  var inter = true, f2 = function (v) { return (Math.round(v * 100) / 100).toFixed(2); }, TXT = '#e9e6df', DIM = '#9b978f';
+  function line(k, x) { return inter ? (k === 'FL' ? YH45 + SLOPE.FL * (x - 45) : ST[k].my + SLOPE[k] * (x - ST[k].mx)) : ST[k].my + BC * (x - ST[k].mx); }
+  function draw() {
+    var x0 = +$('ix-x').value; $('ix-xv').textContent = x0 + '%';
+    $('ix-m1').setAttribute('aria-pressed', inter); $('ix-m0').setAttribute('aria-pressed', !inter);
+    $('ix-ck').disabled = !inter; $('ix-cl').className = 'chk' + (inter ? '' : ' off');
+    var show = inter && $('ix-ck').checked;
+    var g = '<defs><clipPath id="ix-clip"><rect x="' + M.l + '" y="' + (M.t - 6) + '" width="' + (W - M.l - M.r) + '" height="' + (H - M.t - M.b + 12) + '"/></clipPath></defs>';
+    g += '<text x="' + (M.l + 10) + '" y="20" font-size="15" fill="' + DIM + '">target_deathrate</text><text x="' + (W - M.r) + '" y="' + (H - 8) + '" text-anchor="end" font-size="15" fill="' + DIM + '">pct_private_coverage</text>';
+    g += '<path d="M' + M.l + ',' + M.t + ' V' + (H - M.b) + ' H' + (W - M.r) + '" fill="none" stroke="#5b5852" stroke-width="1.4"/>';
+    var j; for (j = 120; j <= 240; j += 40) g += '<text x="' + (M.l - 10) + '" y="' + (sy(j) + 5) + '" text-anchor="end" font-size="14" fill="' + DIM + '">' + j + '</text>';
+    for (j = 40; j <= 80; j += 10) g += '<text x="' + sx(j) + '" y="' + (H - M.b + 22) + '" text-anchor="middle" font-size="14" fill="' + DIM + '">' + j + '</text>';
+    KEYS.forEach(function (k) { PTS[k].forEach(function (q) { g += '<circle cx="' + sx(q[0]) + '" cy="' + sy(q[1]) + '" r="5" fill="' + COL[k] + '" fill-opacity=".62"/>'; }); });
+    KEYS.forEach(function (k) { g += '<line x1="' + sx(ST[k].lo) + '" y1="' + sy(line(k, ST[k].lo)) + '" x2="' + sx(ST[k].hi) + '" y2="' + sy(line(k, ST[k].hi)) + '" stroke="' + COL[k] + '" stroke-width="3.4" stroke-linecap="round"/>'; });
+    var iv = '';
+    if (show) {
+      var yc = YH45 + SLOPE.FL * (x0 - 45), h = hF(x0), cm = TS * Math.sqrt(h), pm = TS * Math.sqrt(1 + h), X = sx(x0);
+      g += '<line x1="' + X + '" x2="' + X + '" y1="' + M.t + '" y2="' + (H - M.b) + '" stroke="#8d8a84" stroke-width="1" stroke-dasharray="3 4"/>';
+      g += '<line x1="' + X + '" x2="' + X + '" y1="' + sy(yc + pm) + '" y2="' + sy(yc - pm) + '" stroke="#f0cbb8" stroke-width="2"/>';
+      [pm, -pm].forEach(function (d) { g += '<line x1="' + (X - 8) + '" x2="' + (X + 8) + '" y1="' + sy(yc + d) + '" y2="' + sy(yc + d) + '" stroke="#f0cbb8" stroke-width="2"/>'; });
+      g += '<line x1="' + X + '" x2="' + X + '" y1="' + sy(yc + cm) + '" y2="' + sy(yc - cm) + '" stroke="' + COL.FL + '" stroke-width="8" stroke-linecap="round"/>';
+      g += '<circle cx="' + X + '" cy="' + sy(yc) + '" r="6.5" fill="#fff" stroke="#1b1b1b" stroke-width="2"/>';
+      g += '<text x="' + (X + 14) + '" y="' + (sy(yc + pm) + 5) + '" font-size="13" fill="#f0cbb8">prediction interval</text><text x="' + (X + 14) + '" y="' + (sy(yc + cm) - 4) + '" font-size="13" fill="' + COL.FL + '">CI de la media</text>';
+      var ap = x0 === 45 ? '' : ' (aprox.)';
+      iv = 'Florida con x₀ = ' + x0 + ' %' + ap + ': ŷ = ' + f2(yc) + ' · CI de la media (' + f2(yc - cm) + ', ' + f2(yc + cm) + ') · prediction interval (' + f2(yc - pm) + ', ' + f2(yc + pm) + ')';
+    } else if (!inter) iv = 'Los intervalos de Florida salen del modelo con interacción; actívalo para verlos.';
+    $('ix-svg').innerHTML = g; $('ix-iv').textContent = iv;
+    $('ix-tiles').innerHTML = KEYS.map(function (k) {
+      var s = inter ? (SLOPE[k] > 0 ? '+' : '') + SLOPE[k].toFixed(2) : '≈ ' + f2(BC);
+      var ex = inter && k === 'AL' ? '<small>IC 95 %: (−2.58, −0.50)</small>' : (!inter ? '<small>aprox., con estos puntos</small>' : '');
+      return '<div class="tile" style="--c:' + COL[k] + '">' + NAME[k] + ' (' + ST[k].n + ' condados)<b>pendiente ' + s.replace('-', '−') + '</b>' + ex + '</div>';
+    }).join('');
+    $('ix-ph').textContent = inter ? 'Con interacción cada estado tiene su propia pendiente: el efecto de la cobertura privada depende del estado.' : 'Sin interacción los tres estados comparten una sola pendiente: solo cambia el punto de partida de cada recta, por eso son paralelas.';
+  }
+  $('ix-m1').addEventListener('click', function () { inter = true; draw(); });
+  $('ix-m0').addEventListener('click', function () { inter = false; draw(); });
+  $('ix-ck').addEventListener('change', draw); $('ix-x').addEventListener('input', draw);
+  draw();
+})();
+</script>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
