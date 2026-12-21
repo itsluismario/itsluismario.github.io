@@ -2,6 +2,7 @@
   {
     "listing": "/blog.html",
     "items": [
+      "/posts/logistic-regression/index.html",
       "/posts/interaction-regression/index.html",
       "/posts/rss-tss-r2/index.html",
       "/posts/prediction-interval/index.html",

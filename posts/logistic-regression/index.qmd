@@ -1,0 +1,323 @@
+---
+title: "Logistic regression with 7 classes and macro F1"
+description: "A one-page interactive tutorial on logistic regression: the flow, sigmoid, softmax with 7 classes, live training, and macro F1 with an editable confusion matrix."
+date: 2026-12-21
+categories: [machine learning, mds]
+---
+
+```{=html}
+<style data-embed>
+#lr{container-type:inline-size;font-size:1.15rem;--card:#fffaf0;--ink:#2b1d15;--mut:#6a5a4c;--line:#e3d5b8;--ac:#b5501c;--soft:#f1e6cf}
+#lr h2,#lr h3,#lr h4{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-style:normal!important;letter-spacing:0;line-height:1.3;color:var(--ink)}
+#lr h3,#lr h4 em,#lr h3 em{font-style:normal}
+#lr h3{font-size:1.4rem;margin-top:1.8rem}
+#lr h4{font-size:1.2rem}
+#lr .lrs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0;min-width:0;color:var(--ink)}
+#lr .f{background:var(--soft);border-radius:8px;padding:12px;font-family:Cambria,Georgia,serif;font-size:1.3rem;overflow-x:auto;margin:10px 0;color:var(--ink)}
+#lr .q{display:inline-block;vertical-align:middle;text-align:center;margin:0 4px}
+#lr .q>span{display:block;padding:0 6px}
+#lr .q>span:first-child{border-bottom:1px solid}
+#lr .m{color:var(--mut);font-size:1.15rem}
+#lr input[type=range]{width:100%;accent-color:var(--ac);min-width:0}
+#lr button{font:inherit;font-size:1.15rem;padding:7px 14px;border-radius:8px;border:1px solid var(--ac);background:transparent;color:var(--ac);cursor:pointer;margin:0 6px 6px 0}
+#lr table{border-collapse:collapse;font-size:1.15rem;font-variant-numeric:tabular-nums;width:auto;display:table;margin:0}
+#lr td,#lr th{border:1px solid var(--line);padding:4px 7px;text-align:center}
+#lr .sc{overflow-x:auto}
+#lr ol.fl{list-style:none;padding:0;counter-reset:p}
+#lr ol.fl li{counter-increment:p;border-left:3px solid var(--ac);padding:4px 12px;margin-bottom:8px}
+#lr ol.fl li>b:first-child::before{content:counter(p) ". "}
+#lr #t_side{position:sticky;top:0;background:var(--card);padding:8px 0;z-index:2}
+#lr #t_cv{width:100%;max-width:min(420px,28vh);border-radius:8px;display:block;margin:auto;touch-action:none;cursor:crosshair}
+#lr .st{border-top:1px solid var(--line);padding-top:4px;min-width:0}
+#lr .st table{width:100%}
+#lr .mini{display:inline-block;height:10px;background:var(--ac);border-radius:3px;vertical-align:middle}
+@container (min-width:780px){#lr #t_grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;align-items:start}#lr #t_side{top:12px}#lr #t_cv{max-width:400px}}
+#lr .row{display:grid;grid-template-columns:62px minmax(0,1fr) 42px minmax(0,1fr) 52px 52px;gap:8px;align-items:center;font-size:1.15rem;font-variant-numeric:tabular-nums}
+#lr .bar{height:12px;background:var(--soft);border-radius:4px}
+#lr .bar i{display:block;height:100%;border-radius:4px}
+@container (max-width:560px){#lr .row{grid-template-columns:34px minmax(0,1.3fr) 30px minmax(0,.7fr) 42px 42px;gap:4px;font-size:1rem}}
+#lr .mr{display:grid;grid-template-columns:28px minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:1.15rem;cursor:pointer;margin:3px 0;padding:2px 4px;border-radius:6px}
+#lr .mr.on{background:var(--soft)}
+#lr .mt{position:relative;height:14px;background:var(--soft);border-radius:4px}
+#lr .mr.on .mt{background:#fffaf0}
+#lr .mt i{display:block;height:100%;border-radius:4px;transition:width .35s}
+#lr .mt u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);transition:left .35s}
+#lr #mn{margin-top:8px}
+#lr #cm input{width:50px;font:inherit;text-align:center;border:0;background:transparent;color:inherit}
+#lr #cm td.d{background:var(--soft);font-weight:700}
+#lr #mt tr{cursor:pointer}
+#lr #mt tr.on{background:var(--soft)}
+@media (prefers-reduced-motion:reduce){#lr *{animation:none!important;transition:none!important}}
+</style>
+```
+
+Despite its name, it is a **classification** model. It calculates a linear score for each class, turns it into a probability and picks the largest one.
+
+::: {#lr}
+
+## The idea in one read: why it works
+
+If you remember only one thing: logistic regression **assumes that the log-odds between classes (the logarithm of how likely one class is compared with another) are a linear function of the features**. Everything else (softmax, cross-entropy, the gradient) follows from that decision.
+
+### 1. Start with something we know how to do: a weighted sum
+
+A line or a plane is the simplest thing you can fit. Each feature pushes for or against a class with a weight: z<sub>k</sub> = w<sub>k</sub>·x + b<sub>k</sub>. The problem is that z can be anything, from −∞ to +∞, and a probability must be between 0 and 1.
+
+### 2. The trick: z are log-odds, not probabilities
+
+The *odds* are p / (1 − p): how many times more likely a case is than its opposite. Their logarithm does range over all the real numbers, so it can be set equal to a line. Solving for p from there gives the sigmoid:
+
+```{=html}
+<div class="f">log <span class="q"><span>p</span><span>1 − p</span></span> = z &nbsp;⟹&nbsp; p = <span class="q"><span>1</span><span>1 + e<sup>−z</sup></span></span></div>
+```
+
+In other words, the sigmoid is not decoration: it is the inverse of the log-odds. With 7 classes the same thing happens, comparing two classes at a time: the difference between their scores is the log-odds of one against the other:
+
+```{=html}
+<div class="f">log <span class="q"><span>p<sub>k</sub></span><span>p<sub>j</sub></span></span> = z<sub>k</sub> − z<sub>j</sub></div>
+```
+
+That is where softmax comes from: the only way to share out probabilities that sum to 1 and respects that rule. The exponential guarantees everything is positive, and dividing by the sum guarantees they add up to 1. The scores matter only through their differences; adding the same amount to all of them changes nothing.
+
+### 3. Why this error function and not another
+
+We want weights that make what we actually observed as likely as possible. If the examples are independent, the probability of all of them is the product of p<sub>i, y<sub>i</sub></sub>. Taking the log turns the product into a sum, and a minus sign turns it into something to minimize:
+
+```{=html}
+<div class="f">J = − <span class="q"><span>1</span><span>N</span></span> Σ<sub>i</sub> log p<sub>i, y<sub>i</sub></sub></div>
+```
+
+That is the cross-entropy, and it is exactly **maximum likelihood**. It also punishes well: being wrong with great confidence (p close to 0) costs a lot, and being right with confidence costs almost nothing.
+
+### 4. Why learning is so clean
+
+When you differentiate softmax together with cross-entropy, everything simplifies and you get the most intuitive gradient possible:
+
+```{=html}
+<div class="f">∂J/∂w<sub>k</sub> = <span class="q"><span>1</span><span>N</span></span> Σ<sub>i</sub> (p<sub>ik</sub> − 1[y<sub>i</sub>=k]) x<sub>i</sub></div>
+```
+
+Read it as: **error = what I predicted − what it was**, multiplied by the feature. If I gave too much probability to class k, its weights move against x; if I gave too little, they move in favor. And J is **convex**: it has a single valley, so gradient descent does not get stuck in false local minima (with a reasonable learning rate).
+
+### 5. What L2 regularization is for
+
+If the classes can be separated, the weights could grow without end to make the probabilities more and more extreme. The term ‖w‖² punishes large weights and keeps the model cautious. It is equivalent to assuming beforehand that the weights are small (a Gaussian prior). A small C means more caution; a large C, more freedom.
+
+### 6. Why the boundaries are straight lines
+
+Two classes tie when z<sub>k</sub> = z<sub>j</sub>, that is, (w<sub>k</sub> − w<sub>j</sub>)·x + (b<sub>k</sub> − b<sub>j</sub>) = 0. That is a line (a plane in more dimensions). That is the limit of the model, and also the reason it is easy to interpret and train.
+
+### 7. Why evaluate with macro F1
+
+Accuracy counts total hits, so one huge class dominates the result. The F1 of each class is the harmonic mean of precision and recall: if either of them is bad, F1 drops, and it cannot be compensated by the other. Macro F1 averages the 7 classes with the same weight, so a small class that is badly classified shows up just as much as a large one.
+
+### An example with numbers (3 classes)
+
+Suppose the model gives the scores z = (2, 1, 0) and the true class is 2. First you exponentiate and divide by the sum:
+
+```{=html}
+<div class="f">e<sup>z</sup> = (7.39, 2.72, 1.00) → sum = 11.11 → p = (0.665, 0.245, 0.090)</div>
+```
+
+Check of the central idea: log(p<sub>1</sub>/p<sub>2</sub>) = log(0.665/0.245) = 1 = z<sub>1</sub> − z<sub>2</sub>. The loss only looks at the probability of the true class, and the gradient is predicted minus actual:
+
+```{=html}
+<div class="f">loss = −log(0.245) = 1.41<br>p − y = (0.665, 0.245 − 1, 0.090) = (0.665, −0.755, 0.090)</div>
+```
+
+Reading: the weights of classes 1 and 3 go down (I gave probability to the wrong classes) and those of class 2 go up (I gave too little to the correct one). That is all of the learning, repeated many times.
+
+### Summary to remember
+
+```{=html}
+<div class="f">linear score → softmax → probabilities → cross-entropy → gradient (p − y)·x → repeat → macro F1</div>
+```
+
+And the why of each link:
+
+```{=html}
+<ol class="fl">
+<li><b>Linear score</b>: it is the simplest thing you can fit, and each weight says how much a feature pushes for or against the class.</li>
+<li><b>Softmax</b>: the scores are log-odds; exponentiating and normalizing turns them into positive probabilities that sum to 1.</li>
+<li><b>Cross-entropy</b>: it is maximum likelihood, it makes what was actually observed as probable as possible.</li>
+<li><b>Gradient (p − y)·x</b>: with softmax and cross-entropy everything simplifies to "predicted minus actual", and J is convex, so there is a single valley.</li>
+<li><b>L2 regularization</b>: it stops the weights from growing without end when the classes become separable.</li>
+<li><b>Macro F1</b>: it stops a large class from dominating the evaluation; all 7 weigh the same.</li>
+</ol>
+```
+
+Below are the flow with formulas, the interactive demo and the macro F1 calculator, to check each idea.
+
+## The complete flow
+
+```{=html}
+<div class="lrs"><ol class="fl">
+<li><b>Input</b>: an example with d features, x. They are usually standardized:<div class="f">x' = (x − μ) / σ</div></li>
+<li><b>Linear score (logit)</b>: one for each class k = 1…7, with its own weights:<div class="f">z<sub>k</sub> = w<sub>k</sub> · x + b<sub>k</sub></div></li>
+<li><b>Probability</b>: <b style="color:var(--ac)">SOFTMAX</b> turns the 7 scores into probabilities:<div class="f">p<sub>k</sub> = <span class="q"><span>e<sup>z<sub>k</sub></sup></span><span>Σ<sub>j=1..7</sub> e<sup>z<sub>j</sub></sup></span></span></div></li>
+<li><b>Prediction</b>:<div class="f">ŷ = argmax<sub>k</sub> p<sub>k</sub></div></li>
+<li><b>Error (cross-entropy)</b>, with L2 regularization. Small C = more regularization:<div class="f">J = − <span class="q"><span>1</span><span>N</span></span> Σ<sub>i</sub> log p<sub>i, y<sub>i</sub></sub> + <span class="q"><span>1</span><span>2CN</span></span> Σ<sub>k</sub> ‖w<sub>k</sub>‖²</div></li>
+<li><b>Learning</b>: the weights are adjusted (gradient descent, rate η) and you repeat from step 2.<div class="f">∂J/∂w<sub>k</sub> = <span class="q"><span>1</span><span>N</span></span> Σ<sub>i</sub> (p<sub>ik</sub> − 1[y<sub>i</sub>=k]) x<sub>i</sub> + <span class="q"><span>w<sub>k</sub></span><span>CN</span></span><br>w<sub>k</sub> ← w<sub>k</sub> − η · ∂J/∂w<sub>k</sub></div></li>
+</ol></div>
+```
+
+## Watch it work
+
+```{=html}
+<div class="lrs" id="tut"><p class="m">Made-up data: 7 classes, 2 features. The black dot with a white border is your example: tap it or drag on the plot. All the steps update together.</p>
+<div id="t_grid"><div id="t_side"><canvas id="t_cv" width="420" height="420"></canvas>
+<label>Iterations: <b id="t_itv"></b><input type="range" id="t_it" min="0" max="300" value="3"></label><button id="t_play">▶ Train</button></div>
+<div style="min-width:0"><div class="st"><h4>Step 1: The data and your example</h4><div id="t_b0"></div></div><div class="st"><h4>Step 2: One score per class</h4><div id="t_b1"></div></div><div class="st"><h4>Step 3: Softmax (and comparison with sigmoid)</h4><div id="t_b2"></div></div><div class="st"><h4>Step 4: Prediction</h4><div id="t_b3"></div></div><div class="st"><h4>Step 5: Measuring the error</h4><label>True class of your point: <select id="t_tr" style="font:inherit"></select></label><div id="t_b4"></div></div><div class="st"><h4>Step 6: Learning, one step at a time</h4><button id="t_one">Take 1 step</button><button id="t_zero">Back to 0</button><div id="t_b5"></div></div><div class="st"><h4>Step 7: Train and see the boundaries</h4><div id="t_b6"></div></div><div class="st"><h4>Step 8: Evaluate with macro F1</h4><label><input type="checkbox" id="t_imb"> Imbalanced data (class 1: 200, the others: 8)</label><div id="t_b7"></div></div></div></div></div>
+```
+
+## Sigmoid: the 2-class case
+
+```{=html}
+<div class="lrs">
+<div class="f"><b>SIGMOID:</b> σ(z) = <span class="q"><span>1</span><span>1 + e<sup>−z</sup></span></span></div>
+<label>Move z <input type="range" id="z" min="-8" max="8" step="0.1" value="1"></label>
+<div class="f" id="zo"></div>
+<svg id="sg" viewBox="0 0 320 130" width="100%" style="max-width:520px" role="img" aria-label="Sigmoid curve"></svg>
+<p class="m">It gives P(class = 1). With a 0.5 threshold, it predicts 1 when z ≥ 0.</p></div>
+```
+
+## Why does it work with 7 classes?
+
+Because you don't need a single curve that separates everything: you train **one weight vector per class**, so there are 7 scores competing. There are two ways:
+
+- **Softmax (multinomial)**: one single model; the 7 probabilities sum to 1.
+- **One-vs-Rest**: 7 models with **sigmoid** ("is it class k or not?"). Each one is independent, the sum does not have to be 1, and the largest one wins.
+
+With K = 2, softmax is exactly sigmoid with z = z₁ − z₂.
+
+```{=html}
+<div class="lrs">
+<p class="m">Move the 7 scores. The bar is softmax; the columns show softmax and sigmoid.</p>
+<div class="row m"><span>Class</span><span>z</span><span></span><span></span><span>softmax</span><span>sigmoid</span></div>
+<div id="rows"></div><div class="f" id="so"></div>
+<p class="m">In scikit-learn, <code>LogisticRegression()</code> with the default solver uses softmax for 3+ classes; for One-vs-Rest use <code>OneVsRestClassifier</code>.</p>
+<p class="m">Limit: the boundaries between classes are straight (linear). If the data do not separate that way, you need new features or another model.</p></div>
+```
+
+## How macro F1 is calculated
+
+For each class k, counting TP (hits), FP (you said k and it was not) and FN (it was k and you said another):
+
+```{=html}
+<div class="f">Precision<sub>k</sub> = <span class="q"><span>TP<sub>k</sub></span><span>TP<sub>k</sub> + FP<sub>k</sub></span></span> &nbsp; Recall<sub>k</sub> = <span class="q"><span>TP<sub>k</sub></span><span>TP<sub>k</sub> + FN<sub>k</sub></span></span></div>
+```
+```{=html}
+<div class="f">F1<sub>k</sub> = 2 · <span class="q"><span>Precision<sub>k</sub> · Recall<sub>k</sub></span><span>Precision<sub>k</sub> + Recall<sub>k</sub></span></span></div>
+```
+```{=html}
+<div class="f"><b>Macro F1</b> = <span class="q"><span>1</span><span>7</span></span> Σ<sub>k=1..7</sub> F1<sub>k</sub></div>
+```
+
+```{=html}
+<div class="lrs">
+<p class="m">Live: each bar is the F1 of one class (tap one to see its calculation). The vertical line is the average, that is, macro F1. Edit the matrix and watch it move.</p><div id="mv"></div>
+<p>Edit the confusion matrix (rows = true class, columns = predicted):</p>
+<button data-p="bal">Balanced</button><button data-p="des">Imbalanced</button><button data-p="per">Perfect</button>
+<div class="sc"><table id="cm"></table></div>
+<p class="m">Tap a class to see its calculation.</p>
+<div class="sc"><table id="mt"></table></div>
+<div class="f" id="det"></div><div class="f" id="res"></div></div>
+```
+
+**Why macro:** the 7 classes weigh the same, even if one has 500 examples and another has 5. Try "Imbalanced": accuracy looks high and macro F1 drops. Weighted F1 weights by the number of true examples:
+
+```{=html}
+<div class="f">Weighted F1 = Σ<sub>k</sub> <span class="q"><span>n<sub>k</sub></span><span>N</span></span> F1<sub>k</sub></div>
+```
+
+If a denominator is 0, here the metric is 0.
+
+:::
+
+```{=html}
+<script data-embed>
+(function () {
+const root=document.getElementById('lr'); if(!root||root.getAttribute('data-ready'))return; root.setAttribute('data-ready','1');
+const $=id=>document.getElementById(id),K=7,C=['#e6554d','#f09a2a','#c9b414','#3faa55','#1fa8b8','#4a6fe3','#a457c9'];
+const sig=z=>1/(1+Math.exp(-z));
+const softmax=z=>{const m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),s=e.reduce((a,b)=>a+b);return e.map(v=>v/s)};
+const argmax=a=>a.indexOf(Math.max(...a));
+// sigmoid
+function drawS(){const z=+$('z').value,X=v=>(v+8)*20,Y=p=>120-p*110;let d='';
+for(let v=-8;v<=8.01;v+=.25)d+=(d?'L':'M')+X(v)+' '+Y(sig(v));
+$('sg').innerHTML=`<path d="M0 ${Y(.5)}H320M160 0V130" stroke="var(--line)" fill="none"/><path d="${d}" stroke="var(--ac)" stroke-width="2.5" fill="none"/><circle cx="${X(z)}" cy="${Y(sig(z))}" r="5" fill="var(--ac)"/>`;
+$('zo').textContent=`σ(${z.toFixed(1)}) = ${sig(z).toFixed(3)}  →  class ${z>=0?1:0}`}
+$('z').oninput=drawS;drawS();
+// softmax
+const zs=[2,1,.5,0,-.5,-1,-2];
+$('rows').innerHTML=zs.map((v,i)=>`<div class="row"><span style="color:${C[i]}">● ${i+1}</span><input type="range" min="-5" max="5" step="0.1" value="${v}" data-i="${i}" aria-label="z class ${i+1}"><span id="v${i}"></span><div class="bar"><i id="b${i}" style="background:${C[i]}"></i></div><span id="p${i}"></span><span id="g${i}"></span></div>`).join('');
+function drawM(){const p=softmax(zs),w=argmax(p);zs.forEach((z,i)=>{$('v'+i).textContent=z.toFixed(1);$('b'+i).style.width=p[i]*100+'%';$('p'+i).textContent=p[i].toFixed(3);$('g'+i).textContent=sig(z).toFixed(3)});
+$('so').innerHTML=`p<sub>${w+1}</sub> = e<sup>${zs[w].toFixed(1)}</sup> / ${zs.reduce((a,z)=>a+Math.exp(z),0).toFixed(2)} = ${p[w].toFixed(3)} → ŷ = class ${w+1}<br>Softmax sum = 1.000 · Sigmoid sum = ${zs.reduce((a,z)=>a+sig(z),0).toFixed(3)}`}
+$('rows').oninput=e=>{zs[e.target.dataset.i]=+e.target.value;drawM()};drawM();
+// F1 helper
+function metrics(M){const r=M.map((row,k)=>{const tp=M[k][k],n=row.reduce((a,b)=>a+b,0),pred=M.reduce((a,x)=>a+x[k],0),fp=pred-tp,fn=n-tp,P=pred?tp/pred:0,R=n?tp/n:0;return{tp,fp,fn,n,P,R,F:P+R?2*P*R/(P+R):0}});
+const N=r.reduce((a,x)=>a+x.n,0);return{r,N,macro:r.reduce((a,x)=>a+x.F,0)/K,w:N?r.reduce((a,x)=>a+x.n*x.F,0)/N:0,acc:N?r.reduce((a,x)=>a+x.tp,0)/N:0}}
+// confusion matrix
+let M,sel=0;
+function preset(t){M=Array.from({length:K},(_,i)=>Array.from({length:K},(_,j)=>{
+if(t==='per')return i===j?50:0;
+if(t==='bal')return i===j?40-i*2:((j-i+K)%K<3?3+((i+j)%3):0);
+const n=i===0;if(n)return j===0?480:(j===1?5:0);return i===j?(i<4?6:2):(j===0?5:0)}));build()}
+function build(){$('cm').innerHTML='<tr><th>true \\ pred</th>'+C.map((_,j)=>`<th>${j+1}</th>`).join('')+'</tr>'+M.map((r,i)=>`<tr><th style="color:${C[i]}">${i+1}</th>`+r.map((v,j)=>`<td class="${i===j?'d':''}"><input inputmode="numeric" value="${v}" data-i="${i}" data-j="${j}" aria-label="true ${i+1} predicted ${j+1}"></td>`).join('')+'</tr>').join('');calc()}
+function calc(){const m=metrics(M),f=v=>v.toFixed(3);
+$('mt').innerHTML='<tr><th>Class</th><th>TP</th><th>FP</th><th>FN</th><th>Precision</th><th>Recall</th><th>F1</th></tr>'+m.r.map((x,k)=>`<tr data-k="${k}" tabindex="0" class="${k===sel?'on':''}"><th style="color:${C[k]}">${k+1}</th><td>${x.tp}</td><td>${x.fp}</td><td>${x.fn}</td><td>${f(x.P)}</td><td>${f(x.R)}</td><td><b>${f(x.F)}</b></td></tr>`).join('');
+const x=m.r[sel];$('det').innerHTML=`Class ${sel+1}: P = ${x.tp}/(${x.tp}+${x.fp}) = ${f(x.P)}<br>R = ${x.tp}/(${x.tp}+${x.fn}) = ${f(x.R)}<br>F1 = 2·${f(x.P)}·${f(x.R)} / (${f(x.P)}+${f(x.R)}) = ${f(x.F)}`;
+$('res').innerHTML=`<b>Macro F1</b> = (${m.r.map(x=>f(x.F)).join(' + ')}) / 7 = <b>${f(m.macro)}</b><br>Weighted F1 = ${f(m.w)} · Accuracy = ${f(m.acc)}`;viz(m,f)}
+function viz(m,f){const pos=m.macro*100,lo=m.r.reduce((a,x,k)=>x.F<m.r[a].F?k:a,0),hi=m.r.reduce((a,x,k)=>x.F>m.r[a].F?k:a,0);
+$('mv').innerHTML=m.r.map((x,k)=>`<div class="mr ${k===sel?'on':''}" data-k="${k}"><b style="color:${C[k]}">● ${k+1}</b><div class="mt"><i style="width:${x.F*100}%;background:${C[k]}"></i><u style="left:${pos}%"></u></div><span>${f(x.F)}</span></div>`).join('')+`<div class="f" id="mn">Class ${lo+1} is the weakest (F1 ${f(m.r[lo].F)}) and class ${hi+1} the best (${f(m.r[hi].F)}). Each class contributes 1/7 of the average, so if class ${lo+1} improves by 0.100, macro F1 goes up by ${(0.1/7).toFixed(3)}, however many examples it has.<br>${m.acc-m.macro>0.1?`Accuracy (${f(m.acc)}) is well above macro F1 (${f(m.macro)}): the large classes hide the small ones.`:`Accuracy (${f(m.acc)}) and macro F1 (${f(m.macro)}) are similar: no class dominates.`}</div>`}
+$('mv').onclick=e=>{const r=e.target.closest('[data-k]');if(r){sel=+r.dataset.k;calc()}};
+$('cm').oninput=e=>{const d=e.target.dataset;M[d.i][d.j]=Math.max(0,parseInt(e.target.value)||0);calc()};
+$('mt').onclick=$('mt').onkeydown=e=>{const tr=e.target.closest('tr[data-k]');if(tr&&(e.type==='click'||e.key==='Enter')){sel=+tr.dataset.k;calc()}};
+root.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>preset(b.dataset.p));preset('bal');
+
+// tutorial
+(()=>{
+let step=0,pt=[.45,.25],truth=0,imb=false,it=3,TD,hist=[],timer=null;
+const f=v=>v.toFixed(3),f2=v=>v.toFixed(2);
+function make(){let seed=7;const r=()=>(seed=seed*16807%2147483647)/2147483647,g=()=>Math.sqrt(-2*Math.log(r()))*Math.cos(6.283*r());
+TD=[];for(let k=0;k<K;k++){const a=k*6.283/K,n=imb?(k===0?200:8):30;for(let i=0;i<n;i++)TD.push([.65*Math.cos(a)+.17*g(),.65*Math.sin(a)+.17*g(),k])}
+hist=[Array.from({length:K},()=>[0,0,0])]}
+const scores=(W,x)=>W.map(w=>w[0]*x[0]+w[1]*x[1]+w[2]);
+function next(W){const G=W.map(()=>[0,0,0]);for(const d of TD){const p=softmax(scores(W,d));for(let k=0;k<K;k++){const e=p[k]-(k===d[2]);G[k][0]+=e*d[0];G[k][1]+=e*d[1];G[k][2]+=e}}
+G.forEach((g,k)=>{g[0]=(g[0]+W[k][0])/TD.length;g[1]=(g[1]+W[k][1])/TD.length;g[2]/=TD.length});
+return{G,W:W.map((w,k)=>w.map((v,j)=>v-1.5*G[k][j]))}}
+const at=n=>{while(hist.length<=n)hist.push(next(hist[hist.length-1]).W);return hist[n]};
+const loss=W=>TD.reduce((a,d)=>a-Math.log(softmax(scores(W,d))[d[2]]),0)/TD.length;
+function confusion(W){const M=Array.from({length:K},()=>Array(K).fill(0));for(const d of TD)M[d[2]][argmax(scores(W,d))]++;return M}
+const dot=k=>`<b style="color:${C[k]}">● ${k+1}</b>`;
+const table=(h,rows)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const bar=p=>`<span class="mini" style="width:${Math.round(p*90)}px"></span> ${f(p)}`;
+const S=[
+()=>`<p>Each color is a class. Your example has two numbers:</p><div class="f">x = (x₁, x₂) = (${f2(pt[0])}, ${f2(pt[1])})</div><p>The model has to decide which of the 7 classes it is. The background shows what it decides now in each zone (almost untrained).</p>`,
+W=>`<div class="f">z<sub>k</sub> = w<sub>k1</sub>·x₁ + w<sub>k2</sub>·x₂ + b<sub>k</sub></div>`+table(['Class','calculation','z'],scores(W,pt).map((z,k)=>[dot(k),`${f2(W[k][0])}·${f2(pt[0])} + ${f2(W[k][1])}·${f2(pt[1])} + ${f2(W[k][2])}`,`<b>${f2(z)}</b>`]))+'<p>Move the point: the scores change along a straight line. They can be negative and they are not probabilities yet.</p>',
+W=>{const z=scores(W,pt),p=softmax(z);return`<div class="f"><b>SOFTMAX:</b> p<sub>k</sub> = e<sup>z<sub>k</sub></sup> / Σ e<sup>z<sub>j</sub></sup><br><b>SIGMOID:</b> σ(z<sub>k</sub>) = 1 / (1 + e<sup>−z<sub>k</sub></sup>)</div>`+table(['Class','z','softmax','sigmoid'],z.map((v,k)=>[dot(k),f2(v),bar(p[k]),f(sig(v))]))+`<p>Softmax sums to 1: if one class goes up, the others go down. This sigmoid is only for comparison; One-vs-Rest trains its own weights.</p>`},
+W=>{const p=softmax(scores(W,pt)),k=argmax(p),o=p.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,3);return`<p>You only look at which of the 7 probabilities is the largest and choose that class, even if its value is low.</p>`+table(['Rank','Class','Probability'],o.map((x,r)=>[r+1,dot(x[1]),bar(x[0])]))+`<div class="f">ŷ = argmax p<sub>k</sub> = class ${dot(k)} (p = ${f(p[k])})</div><p>Sharing at random would give 1/7 = 0.143 to each class. With few iterations they all look like that and the winner wins by a little. When training, the winner gets close to 1 and the others to 0. Near a boundary, rank 1 and rank 2 almost tie.</p>`},
+W=>{const p=softmax(scores(W,pt))[truth];return`<div class="f">loss = −log(p<sub>true class</sub>) = −log(${f(p)}) = <b>${f(-Math.log(p))}</b></div><p>Change the true class. If the model gives it a lot of probability, the loss is almost 0; if it gives it little, the loss grows a lot.</p><div class="f">Average loss over all the data = ${f(loss(W))}</div>`},
+W=>{const n=next(W),a=softmax(scores(W,pt))[truth],b=softmax(scores(n.W,pt))[truth],k=truth;return`<p>Current step: <b>${it}</b>. This is how the weight w<sub>${k+1},1</sub> changes:</p><div class="f">w ← w − η·gradient<br>${f(n.W[k][0])} = ${f(W[k][0])} − 1.5 · (${f(n.G[k][0])})</div><div class="f">p of class ${k+1} at your point: ${f(a)} → ${f(b)} after the step<br>average loss: ${f(loss(W))} → ${f(loss(n.W))}</div><p>The step improves the average over <i>all</i> the data. If your point has an unusual label for its zone, its probability may go down.</p>`},
+W=>`<div class="f">iteration ${it} · loss ${f(loss(W))} · accuracy ${f(metrics(confusion(W)).acc)}</div><p>Press Train and watch the background: the 7 regions settle and their boundaries are straight lines.</p>`,
+W=>{const M=confusion(W),m=metrics(M);return table(['Class','TP','FP','FN','Precision','Recall','F1'],m.r.map((x,k)=>[dot(k),x.tp,x.fp,x.fn,f(x.P),f(x.R),`<b>${f(x.F)}</b>`]))+`<div class="f">F1<sub>k</sub> = 2·P·R / (P+R)<br><b>Macro F1</b> = (${m.r.map(x=>f2(x.F)).join(' + ')}) / 7 = <b>${f(m.macro)}</b><br>Accuracy = ${f(m.acc)}</div><p>Turn on the imbalance and set few iterations: accuracy can look fine while the small classes fail, and macro F1 gives it away.</p>`}];
+const cv=$('t_cv'),c=cv.getContext('2d'),X=v=>(v+1.2)/2.4*420,Y=v=>420-X(v);
+function render(){const W=at(it);
+for(let i=0;i<420;i+=7)for(let j=0;j<420;j+=7){c.fillStyle='#fff';c.fillRect(i,j,7,7);c.fillStyle=C[argmax(scores(W,[(i+3)/420*2.4-1.2,1.2-(j+3)/420*2.4]))]+'45';c.fillRect(i,j,7,7)}
+for(const d of TD){c.fillStyle=C[d[2]];c.beginPath();c.arc(X(d[0]),Y(d[1]),3.5,0,7);c.fill()}
+c.beginPath();c.arc(X(pt[0]),Y(pt[1]),8,0,7);c.fillStyle='#000';c.fill();c.lineWidth=3;c.strokeStyle='#fff';c.stroke();
+S.forEach((fn,i)=>$('t_b'+i).innerHTML=fn(W));$('t_it').value=it;$('t_itv').textContent=it}
+function stop(){clearInterval(timer);timer=null;$('t_play').textContent='▶ Train'}
+$('t_tr').innerHTML=C.map((_,k)=>`<option value="${k}">${k+1}</option>`).join('');
+$('t_tr').onchange=e=>{truth=+e.target.value;render()};
+$('t_imb').onchange=e=>{imb=e.target.checked;make();render()};
+$('t_it').oninput=e=>{stop();it=+e.target.value;render()};
+$('t_one').onclick=()=>{stop();it++;render()};$('t_zero').onclick=()=>{stop();it=0;render()};
+$('t_play').onclick=()=>{if(timer)return stop();if(it>=300)it=0;$('t_play').textContent='Pause';timer=setInterval(()=>{it=Math.min(300,it+3);render();if(it>=300)stop()},80)};
+let down=false;const move=e=>{const r=cv.getBoundingClientRect(),cl=v=>Math.max(-1.2,Math.min(1.2,v));pt=[cl((e.clientX-r.left)/r.width*2.4-1.2),cl(1.2-(e.clientY-r.top)/r.height*2.4)];render()};
+cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);move(e)};cv.onpointermove=e=>down&&move(e);cv.onpointerup=cv.onpointercancel=()=>down=false;
+make();render();
+})();
+})();
+</script>
+```
