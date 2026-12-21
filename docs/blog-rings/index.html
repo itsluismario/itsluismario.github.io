@@ -150,6 +150,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
     { date: '2026-09-13', title: 'First Weeks as a Data Scientist', cats: ['personal', 'mds'],
       desc: L('A personal post about starting the program, with my goals of learning and making friends.', 'Un article personnel sur le début du programme, avec mes objectifs : apprendre et me faire des amis.'),
       link: '../posts/first-weeks/index.html' },
+    { date: '2026-12-21', title: 'Why is a prediction interval always wider than a confidence interval?', cats: ['statistics', 'mds'],
+      desc: L('A simple explanation, with an interactive plot on simulated data.', 'Une explication simple, avec un graphique interactif sur des données simulées.'),
+      link: '../posts/prediction-interval/index.html' },
   ];
   const ALL = { en: '../blog.html', fr: '../blog.html' };
   const UI = {
@@ -227,14 +230,16 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
   const CACHE = {};
   function loadBody(i) {
     const p = POSTS[i], el = () => (cur === i ? $('pbody') : null);
-    const show = node => { const b = el(); if (b) { b.innerHTML = ''; b.appendChild(node); } };
+    const show = node => { const b = el(); if (b) { b.innerHTML = ''; b.appendChild(node);
+      /* los scripts de un DOMParser no corren: se recrean (gráficos interactivos del post) */
+      b.querySelectorAll('script[data-embed]').forEach(o => { const s = document.createElement('script'); s.textContent = o.textContent; o.replaceWith(s); }); } };
     const fail = () => { const b = el(); if (b) b.innerHTML = `<p class="lead">${esc(T(p.desc))}</p><p class="lead">${esc(T(UI.fallback))}</p>`; };
     if (CACHE[i]) return show(CACHE[i].cloneNode(true));
     fetch(p.link).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => {
       const doc = new DOMParser().parseFromString(t, 'text/html'), main = doc.querySelector('#quarto-document-content');
       if (!main) throw 0;
       const base = new URL(p.link, location.href), wrap = document.createElement('div');
-      main.querySelectorAll('#sitebar,script,header,style').forEach(n => n.remove());
+      main.querySelectorAll('#sitebar,script:not([data-embed]),header,style:not([data-embed])').forEach(n => n.remove());
       main.querySelectorAll('[src],[href]').forEach(n => ['src', 'href'].forEach(a => {
         const v = n.getAttribute(a); if (v && !/^(#|[a-z]+:)/i.test(v)) n.setAttribute(a, new URL(v, base).href);
       }));

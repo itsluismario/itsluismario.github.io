@@ -2,6 +2,7 @@
   {
     "listing": "/blog.html",
     "items": [
+      "/posts/prediction-interval/index.html",
       "/posts/first-weeks/index.html"
     ]
   }

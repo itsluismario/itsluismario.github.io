@@ -4,7 +4,7 @@
     "href": "blog.html",
     "title": "Blog",
     "section": "",
-    "text": "View the posts as tree rings →\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nFirst Weeks as a Data Scientist\n\n\n\npersonal\n\nmds\n\n\n\n\n\n\n\n\n\nSep 13, 2026\n\n\n\n\n\nNo matching items"
+    "text": "View the posts as tree rings →\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nWhy is a prediction interval always wider than a confidence interval?\n\n\n\nstatistics\n\nmds\n\n\n\nIn linear regression, the prediction interval is always wider than the confidence interval for the mean response. A simple explanation, with an interactive plot on simulated data.\n\n\n\n\n\nDec 21, 2026\n\n\n\n\n\n\n\n\n\n\n\n\nFirst Weeks as a Data Scientist\n\n\n\npersonal\n\nmds\n\n\n\n\n\n\n\n\n\nSep 13, 2026\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "home.html",
@@ -40,5 +40,54 @@
     "title": "About Me",
     "section": "Outside of Data Science",
     "text": "Outside of Data Science\nOutside of data science, I cook with friends, and I’m learning French — my goal is to speak it fluently by 2027. I love watching movies in French, and once I get there, Chinese is next. I also enjoy playing and watching tennis and golf."
+  },
+  {
+    "objectID": "posts/prediction-interval/index.html",
+    "href": "posts/prediction-interval/index.html",
+    "title": "Why is a prediction interval always wider than a confidence interval?",
+    "section": "",
+    "text": "A question I got stuck on: in linear regression, why is the prediction interval always wider than the confidence interval for the mean response?\nLet me explain it like I would to a classmate. First play with the plot, then I’ll walk through the formulas."
+  },
+  {
+    "objectID": "posts/prediction-interval/index.html#see-the-three-intervals-at-once",
+    "href": "posts/prediction-interval/index.html#see-the-three-intervals-at-once",
+    "title": "Why is a prediction interval always wider than a confidence interval?",
+    "section": "See the three intervals at once",
+    "text": "See the three intervals at once\nAll the points below are simulated in your browser with a fixed random seed (the labels borrow the example from the end of the post, but the numbers are made up). They are not real data. Move the sliders and watch what happens.\n\n  New x (x₀, the x value where we make the prediction)\n  Sample size n (how many points we have)\n  Noise σ (sigma, how scattered the points are around the line)\n  \n  \n  Simulated data, not real: the labels only borrow the example from the end of the post (true line y = 245 − 1.0·x plus random noise). Bars at x₀ are the 95% intervals. The bells are the distribution of the mean response (green, narrow) and of one new observation (orange, wide). The diamond is one illustrative new case.\n\nThings to try:\n\nSet Sample size n to 200. The green band (CI for the mean) collapses onto the line and the green bell becomes a spike, but the orange band (prediction interval) stops at the noise floor and never goes below it.\nMake Noise σ bigger. Both get wider, but the prediction interval gets wider much more.\nMove New x (x0) to the edges. The green band flares out there (far from the center of the data we know the line less well)."
+  },
+  {
+    "objectID": "posts/prediction-interval/index.html#the-three-intervals-in-one-table",
+    "href": "posts/prediction-interval/index.html#the-three-intervals-in-one-table",
+    "title": "Why is a prediction interval always wider than a confidence interval?",
+    "section": "The three intervals in one table",
+    "text": "The three intervals in one table\n\n\n\n\n\n\n\n\nInterval\nWhat it is about\nCenter\n\n\n\n\nCI for the coefficient\nThe true slope β (beta, how much y changes when x goes up by 1)\nβ̂ (beta hat, the slope estimated from our sample)\n\n\nCI for the mean response\nThe average y of everyone at x₀ (the x value we care about)\nŷ (y hat, the value the fitted line gives at x₀)\n\n\nPrediction interval\nThe y of one new observation at x₀\nThe same ŷ\n\n\n\nNotice that the last two share the same center. The only difference is the width."
+  },
+  {
+    "objectID": "posts/prediction-interval/index.html#the-formulas",
+    "href": "posts/prediction-interval/index.html#the-formulas",
+    "title": "Why is a prediction interval always wider than a confidence interval?",
+    "section": "The formulas",
+    "text": "The formulas\n1. CI for the coefficient\nβ̂ ± t · SE(β̂)\n\n\nβ̂ (beta hat): the slope estimated from our sample.\n\n\nt: the critical value from the t distribution with n − 2 degrees of freedom (a multiplier that sets the confidence level, about 2 for a 95% interval when n is not tiny).\n\n\nSE(β̂) (the standard error of the slope, or how much β̂ moves from sample to sample). In simple regression, SE(β̂) = σ̂ / √Σ(xᵢ − x̄)², where σ̂ (sigma hat) is the estimated noise, xᵢ (x-i) is the x of the i-th point and x̄ (x bar) is the average x.\n\n\n2. CI for the mean response\nŷ ± t · SEmean,   SEmean = σ̂ · √( x₀′ (X′X)⁻¹ x₀ )\n\n\nŷ (y hat): the prediction of the fitted line at x₀, that is ŷ = x₀′β̂.\n\n\nSEmean (the standard error of the mean response, or how much the line’s height at x₀ moves from sample to sample).\n\n\nσ̂ (sigma hat): the estimated noise, σ̂ = √(RSS / (n − 2)), where RSS (residual sum of squares) is the sum of the squared distances from the points to the line.\n\n\nx₀ (x-zero): the vector (1, x₀) for the point we care about; the 1 is for the intercept (where the line crosses the y axis).\n\n\nx₀′ (x-zero transpose): the same vector written as a row, so that the product gives a single number.\n\n\nX (the design matrix): one row per observation, a column of 1s and a column with the x values.\n\n\n(X′X)⁻¹ (the inverse of X-transpose times X): it measures how spread out our x values are. More points and more spread means a smaller number.\n\n\nThe whole term x₀′(X′X)⁻¹x₀ (I’ll call it h, the leverage of x₀) is small near the center of the data and when n is large. In simple regression, h = 1/n + (x₀ − x̄)² / Σ(xᵢ − x̄)².\n\n\n3. Prediction interval\nŷ ± t · σ̂ · √( 1 + x₀′ (X′X)⁻¹ x₀ )\n\n\nSame symbols as above. The only change is the 1 + inside the square root."
+  },
+  {
+    "objectID": "posts/prediction-interval/index.html#why-it-is-always-wider",
+    "href": "posts/prediction-interval/index.html#why-it-is-always-wider",
+    "title": "Why is a prediction interval always wider than a confidence interval?",
+    "section": "Why it is always wider",
+    "text": "Why it is always wider\nCompare the two square roots: √h for the mean, √(1 + h) for a new observation, with h = x₀′(X′X)⁻¹x₀ (the leverage, always bigger than 0).\n\nThe CI for the mean only includes the uncertainty about where the line is. That is the h part.\nThe prediction interval adds the noise of one individual observation: σ² (sigma squared, the variance of the noise, how much a single point jumps around the line even if we knew the line perfectly). That is the “1 +” inside the root.\n\nSince 1 + h is always bigger than h, √(1 + h) is always bigger than √h, and the prediction interval is always wider. No exceptions, for any data.\nThe part that surprised me: what happens when n grows.\n\nh goes to 0 (we pin down the line better and better), so the CI for the mean shrinks toward nothing.\nBut the “1” never goes away. The prediction interval gets stuck at about ŷ ± t · σ̂, the noise floor. Even if you knew the true line exactly, one new observation would still jump around it.\n\nThat is exactly what you see in the plot with n = 200: the rust band disappears into the line, and the tan band stays at the dotted ticks."
+  },
+  {
+    "objectID": "posts/prediction-interval/index.html#an-analogy-the-class-average-vs.-the-next-student",
+    "href": "posts/prediction-interval/index.html#an-analogy-the-class-average-vs.-the-next-student",
+    "title": "Why is a prediction interval always wider than a confidence interval?",
+    "section": "An analogy: the class average vs. the next student",
+    "text": "An analogy: the class average vs. the next student\nImagine a class of 40 students. With the grades of everyone, I can calculate the class average very precisely, and the more students I have, the more precise it gets. That is the CI for the mean.\nNow someone asks: “What grade will the next student who walks in get?” Even with a perfect average, I can’t say. Some people do much better than the average and some much worse. That is the prediction interval: I know the average very well and I still don’t know how it goes for one specific person."
+  },
+  {
+    "objectID": "posts/prediction-interval/index.html#remember-this",
+    "href": "posts/prediction-interval/index.html#remember-this",
+    "title": "Why is a prediction interval always wider than a confidence interval?",
+    "section": "Remember this",
+    "text": "Remember this\nThe CI is about the line. The prediction interval is about a point.\nUse the CI for the mean when you care about an average, for example the mean cancer mortality across Florida counties with 45% private coverage. Use the prediction interval when you care about a single case, for example the mortality of one particular county with 45% private coverage."
   }
 ]

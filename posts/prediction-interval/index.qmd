@@ -1,0 +1,222 @@
+---
+title: "Why is a prediction interval always wider than a confidence interval?"
+description: "In linear regression, the prediction interval is always wider than the confidence interval for the mean response. A simple explanation, with an interactive plot on simulated data."
+date: 2026-12-21
+categories: [statistics, mds]
+---
+
+```{=html}
+<style data-embed>
+.fm{margin:1.1em 0 .4em;padding:14px 16px;border-radius:12px;background:rgba(168,116,15,.09);text-align:center;font:italic 400 1.35rem/1.4 "Instrument Serif",Georgia,serif;overflow-x:auto}
+.where{margin:.2em 0 1.4em;padding-left:1.2em;font-size:.93rem;line-height:1.55}
+.where li{margin:.15em 0}
+.tldr{margin:1.2em 0;padding:14px 18px;border-left:4px solid #b5501c;border-radius:0 12px 12px 0;background:rgba(181,80,28,.08)}
+.tldr p{margin:0!important}
+#piv{container-type:inline-size;margin:1.4em 0 1.6em;padding:20px 22px 18px;border-radius:16px;background:#1b1b1b;color:#e9e6df;font:400 15px/1.4 "Instrument Sans",system-ui,sans-serif}
+#piv .row{display:grid;grid-template-columns:210px 1fr 54px;align-items:center;gap:6px 16px;margin:0 0 8px}
+#piv .row label{font-size:14.5px;line-height:1.25}
+#piv .row output{font:600 15px/1 "IBM Plex Mono",monospace;text-align:right}
+#piv input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;margin:0;border-radius:3px;background:#34322f;outline:none}
+#piv input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#1b1b1b;border:1.5px solid #8d8a84;cursor:pointer}
+#piv input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#1b1b1b;border:1.5px solid #8d8a84;cursor:pointer}
+#piv svg{display:block;width:100%;height:auto;margin:6px 0 8px;background:none;border-radius:0}
+#piv .tb{display:grid;grid-template-columns:1.25fr 1fr 1.35fr;gap:0 18px;margin-top:6px;font-size:14px}
+#piv .tb>div{padding:12px 0 12px 14px;border-top:1px solid #34322f}
+#piv .tb .h{color:#9b978f;padding-top:6px;padding-bottom:10px;border-top:0}
+#piv .tb .bar{border-left:4px solid var(--c)}
+#piv .tb small{display:block;margin-top:5px;color:#c9c5bc;font-size:13.5px}
+#piv .tb code{font:400 12.5px/1.45 "IBM Plex Mono",monospace;color:#a9a59c;background:none;padding:0}
+#piv .tb .fl{grid-column:1 / -1;color:#c9c5bc;font-size:13px;padding-left:18px}
+#piv .note{margin:12px 0 0;font-size:12.5px;line-height:1.45;color:#9b978f}
+@container (max-width:640px){
+  #piv .row{grid-template-columns:1fr 48px}#piv .row input{grid-column:1 / -1;grid-row:2}
+  #piv .tb{grid-template-columns:1fr}#piv .tb .h{display:none}#piv .tb>div{border-top:0;padding:4px 0 4px 14px}#piv .tb>.bar{border-top:1px solid #34322f;margin-top:8px;padding-top:12px}
+}
+</style>
+```
+
+A question I got stuck on: **in linear regression, why is the prediction interval always wider than the confidence interval for the mean response?**
+
+::: {.tldr}
+The confidence interval only asks *"where is the line?"* The prediction interval asks that too, and **also** *"how far can one single observation land from the line?"* That extra question is always there, so the interval is always wider.
+:::
+
+Let me explain it like I would to a classmate. First play with the plot, then I'll walk through the formulas.
+
+## See the three intervals at once
+
+All the points below are **simulated** in your browser with a fixed random seed (the labels borrow the example from the end of the post, but the numbers are made up). They are not real data. Move the sliders and watch what happens.
+
+```{=html}
+<div id="piv">
+  <div class="row"><label for="piv-x">New x (x₀, the x value where we make the prediction)</label><input id="piv-x" type="range" min="20" max="90" step="1" value="60"><output id="piv-xv"></output></div>
+  <div class="row"><label for="piv-n">Sample size n (how many points we have)</label><input id="piv-n" type="range" min="5" max="200" step="1" value="50"><output id="piv-nv"></output></div>
+  <div class="row"><label for="piv-s">Noise σ (sigma, how scattered the points are around the line)</label><input id="piv-s" type="range" min="5" max="40" step="1" value="20"><output id="piv-sv"></output></div>
+  <svg id="piv-svg" viewBox="0 0 900 500" role="img" aria-label="Simulated scatter plot with the fitted line, the confidence interval for the mean response, the prediction interval and the slope"></svg>
+  <div class="tb" id="piv-tb"></div>
+  <p class="note">Simulated data, not real: the labels only borrow the example from the end of the post (true line y = 245 − 1.0·x plus random noise). Bars at x₀ are the 95% intervals. The bells are the distribution of the mean response (green, narrow) and of one new observation (orange, wide). The diamond is one illustrative new case.</p>
+</div>
+```
+
+Things to try:
+
+- Set **Sample size n** to 200. The green band (CI for the mean) collapses onto the line and the green bell becomes a spike, but the orange band (prediction interval) stops at the noise floor and **never goes below it**.
+- Make **Noise σ** bigger. Both get wider, but the prediction interval gets wider much more.
+- Move **New x (x0)** to the edges. The green band flares out there (far from the center of the data we know the line less well).
+
+## The three intervals in one table
+
+| Interval | What it is about | Center |
+|---|---|---|
+| CI for the coefficient | The true slope β (beta, how much y changes when x goes up by 1) | β̂ (beta hat, the slope estimated from our sample) |
+| CI for the mean response | The average y of *everyone* at x₀ (the x value we care about) | ŷ (y hat, the value the fitted line gives at x₀) |
+| Prediction interval | The y of *one new* observation at x₀ | The same ŷ |
+
+Notice that the last two share the same center. The only difference is the width.
+
+## The formulas
+
+**1. CI for the coefficient**
+
+```{=html}
+<div class="fm">β̂ ± t · SE(β̂)</div>
+```
+
+<ul class="where">
+<li>β̂ (beta hat): the slope estimated from our sample.</li>
+<li>t: the critical value from the t distribution with n − 2 degrees of freedom (a multiplier that sets the confidence level, about 2 for a 95% interval when n is not tiny).</li>
+<li>SE(β̂) (the standard error of the slope, or how much β̂ moves from sample to sample). In simple regression, SE(β̂) = σ̂ / √Σ(xᵢ − x̄)², where σ̂ (sigma hat) is the estimated noise, xᵢ (x-i) is the x of the i-th point and x̄ (x bar) is the average x.</li>
+</ul>
+
+**2. CI for the mean response**
+
+```{=html}
+<div class="fm">ŷ ± t · SE<sub>mean</sub>, &nbsp; SE<sub>mean</sub> = σ̂ · √( x₀′ (X′X)⁻¹ x₀ )</div>
+```
+
+<ul class="where">
+<li>ŷ (y hat): the prediction of the fitted line at x₀, that is ŷ = x₀′β̂.</li>
+<li>SE<sub>mean</sub> (the standard error of the mean response, or how much the line's height at x₀ moves from sample to sample).</li>
+<li>σ̂ (sigma hat): the estimated noise, σ̂ = √(RSS / (n − 2)), where RSS (residual sum of squares) is the sum of the squared distances from the points to the line.</li>
+<li>x₀ (x-zero): the vector (1, x₀) for the point we care about; the 1 is for the intercept (where the line crosses the y axis).</li>
+<li>x₀′ (x-zero transpose): the same vector written as a row, so that the product gives a single number.</li>
+<li>X (the design matrix): one row per observation, a column of 1s and a column with the x values.</li>
+<li>(X′X)⁻¹ (the inverse of X-transpose times X): it measures how spread out our x values are. More points and more spread means a smaller number.</li>
+<li>The whole term x₀′(X′X)⁻¹x₀ (I'll call it h, the leverage of x₀) is small near the center of the data and when n is large. In simple regression, h = 1/n + (x₀ − x̄)² / Σ(xᵢ − x̄)².</li>
+</ul>
+
+**3. Prediction interval**
+
+```{=html}
+<div class="fm">ŷ ± t · σ̂ · √( 1 + x₀′ (X′X)⁻¹ x₀ )</div>
+```
+
+<ul class="where">
+<li>Same symbols as above. The only change is the <b>1 +</b> inside the square root.</li>
+</ul>
+
+## Why it is always wider
+
+Compare the two square roots: √h for the mean, √(1 + h) for a new observation, with h = x₀′(X′X)⁻¹x₀ (the leverage, always bigger than 0).
+
+- The **CI for the mean** only includes the uncertainty about **where the line is**. That is the h part.
+- The **prediction interval** adds the noise of **one individual observation**: σ² (sigma squared, the variance of the noise, how much a single point jumps around the line even if we knew the line perfectly). That is the **"1 +"** inside the root.
+
+Since 1 + h is always bigger than h, √(1 + h) is always bigger than √h, and the prediction interval is always wider. No exceptions, for any data.
+
+The part that surprised me: **what happens when n grows.**
+
+- h goes to 0 (we pin down the line better and better), so the CI for the mean shrinks toward nothing.
+- But the "1" never goes away. The prediction interval gets stuck at about ŷ ± t · σ̂, the **noise floor**. Even if you knew the true line exactly, one new observation would still jump around it.
+
+That is exactly what you see in the plot with n = 200: the rust band disappears into the line, and the tan band stays at the dotted ticks.
+
+## An analogy: the class average vs. the next student
+
+Imagine a class of 40 students. With the grades of everyone, I can calculate the **class average** very precisely, and the more students I have, the more precise it gets. That is the CI for the mean.
+
+Now someone asks: *"What grade will the **next student who walks in** get?"* Even with a perfect average, I can't say. Some people do much better than the average and some much worse. That is the prediction interval: I know the average very well and I still don't know how it goes for one specific person.
+
+## Remember this
+
+**The CI is about the line. The prediction interval is about a point.**
+
+Use the CI for the mean when you care about an average, for example the mean cancer mortality across Florida counties with 45% private coverage. Use the prediction interval when you care about a single case, for example the mortality of one particular county with 45% private coverage.
+
+```{=html}
+<script data-embed>
+(function () {
+  var root = document.getElementById('piv'); if (!root || root.getAttribute('data-ready')) return; root.setAttribute('data-ready', '1');
+  var $ = function (id) { return document.getElementById(id); };
+  var W = 900, H = 500, M = { l: 58, r: 22, t: 34, b: 52 }, XA = 20, XB = 100, Y0 = 40, Y1 = 320;
+  var sx = function (x) { return M.l + (x - XA) / (XB - XA) * (W - M.l - M.r); };
+  var sy = function (y) { return H - M.b - (y - Y0) / (Y1 - Y0) * (H - M.t - M.b); };
+  var PUR = '#7c6fe0', GRN = '#4aa37a', ORA = '#d36a3f', TXT = '#e9e6df', DIM = '#9b978f';
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var r = rng(20261221), Z = [], XS = [], i;
+  for (i = 0; i < 200; i++) { var u = r() || 1e-9, v = r(); Z.push(Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)); XS.push(XA + (XB - XA) * (((i + 1) * 0.6180339887) % 1)); }
+  /* t quantile (97.5%) with df degrees of freedom: Cornish-Fisher expansion around the normal quantile */
+  function tq(df) {
+    var z = 1.959964, z3 = z * z * z, z5 = z3 * z * z, z7 = z5 * z * z, z9 = z7 * z * z;
+    return z + (z3 + z) / 4 / df + (5 * z5 + 16 * z3 + 3 * z) / 96 / df / df + (3 * z7 + 19 * z5 + 17 * z3 - 15 * z) / 384 / Math.pow(df, 3) + (79 * z9 + 776 * z7 + 1482 * z5 - 1920 * z3 - 945 * z) / 92160 / Math.pow(df, 4);
+  }
+  var f1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, f2 = function (v) { return (Math.round(v * 100) / 100).toFixed(2); };
+  function bell(X, yc, sd, peak, dir) {
+    var d = 'M' + X + ',' + sy(yc - 3.2 * sd), k, z;
+    for (k = 0; k <= 64; k++) { z = -3.2 + k * 6.4 / 64; d += ' L' + (X + dir * peak * Math.exp(-z * z / 2)) + ',' + sy(yc + z * sd); }
+    return d + ' L' + X + ',' + sy(yc + 3.2 * sd) + ' Z';
+  }
+  function draw() {
+    var n = +$('piv-n').value, sig = +$('piv-s').value, x0 = +$('piv-x').value;
+    $('piv-nv').textContent = n; $('piv-sv').textContent = sig; $('piv-xv').textContent = x0 + '%';
+    var x = [], y = [], xb = 0, yb = 0;
+    for (i = 0; i < n; i++) { x.push(XS[i]); y.push(245 - XS[i] + sig * Z[i]); xb += x[i]; yb += y[i]; }
+    xb /= n; yb /= n;
+    var Sxx = 0, Sxy = 0; for (i = 0; i < n; i++) { Sxx += (x[i] - xb) * (x[i] - xb); Sxy += (x[i] - xb) * (y[i] - yb); }
+    var b = Sxy / Sxx, a = yb - b * xb, rss = 0;
+    for (i = 0; i < n; i++) { var e = y[i] - (a + b * x[i]); rss += e * e; }
+    var s = Math.sqrt(rss / (n - 2)), t = tq(n - 2), seb = s / Math.sqrt(Sxx);
+    var h = function (xx) { return 1 / n + (xx - xb) * (xx - xb) / Sxx; }, yh = function (xx) { return a + b * xx; };
+    var up = [], lo = [], pu = [], pl = [], k, xx;
+    for (k = 0; k <= 100; k++) { xx = XA + (XB - XA) * k / 100; var c = t * s * Math.sqrt(h(xx)), p = t * s * Math.sqrt(1 + h(xx));
+      up.push(sx(xx) + ',' + sy(yh(xx) + c)); lo.push(sx(xx) + ',' + sy(yh(xx) - c)); pu.push(sx(xx) + ',' + sy(yh(xx) + p)); pl.push(sx(xx) + ',' + sy(yh(xx) - p)); }
+    var X = sx(x0), yc = yh(x0), sm = s * Math.sqrt(h(x0)), sp = s * Math.sqrt(1 + h(x0)), cm = t * sm, pm = t * sp, fl = t * s;
+    var dir = 1, anc = 'end', room = W - M.r - X - 8;
+    var g = '<defs><clipPath id="piv-clip"><rect x="' + M.l + '" y="' + M.t + '" width="' + (W - M.l - M.r) + '" height="' + (H - M.t - M.b) + '"/></clipPath></defs>';
+    g += '<text x="' + M.l + '" y="18" font-size="15" fill="' + TXT + '">y: death rate</text><text x="' + (W - M.r) + '" y="' + (H - 8) + '" text-anchor="end" font-size="15" fill="' + TXT + '">x: % private coverage</text>';
+    g += '<path d="M' + M.l + ',' + M.t + ' V' + (H - M.b) + ' H' + (W - M.r) + '" fill="none" stroke="#5b5852" stroke-width="1.4"/>';
+    var j; for (j = 50; j <= 300; j += 50) g += '<text x="' + (M.l - 8) + '" y="' + (sy(j) + 4) + '" text-anchor="end" font-size="11.5" fill="' + DIM + '">' + j + '</text>';
+    for (j = 20; j <= 100; j += 20) g += '<text x="' + sx(j) + '" y="' + (H - M.b + 17) + '" text-anchor="middle" font-size="11.5" fill="' + DIM + '">' + j + '</text>';
+    g += '<g clip-path="url(#piv-clip)">';
+    g += '<polygon points="' + pu.join(' ') + ' ' + pl.slice().reverse().join(' ') + '" fill="' + ORA + '" fill-opacity=".2"/>';
+    g += '<polygon points="' + up.join(' ') + ' ' + lo.slice().reverse().join(' ') + '" fill="' + GRN + '" fill-opacity=".3"/>';
+    [b - t * seb, b + t * seb].forEach(function (sl) { g += '<line x1="' + sx(XA) + '" y1="' + sy(yb + sl * (XA - xb)) + '" x2="' + sx(XB) + '" y2="' + sy(yb + sl * (XB - xb)) + '" stroke="' + PUR + '" stroke-width="1.6" stroke-dasharray="6 5" stroke-opacity=".85"/>'; });
+    for (i = 0; i < n; i++) g += '<circle cx="' + sx(x[i]) + '" cy="' + sy(y[i]) + '" r="' + (n > 80 ? 2.6 : 3.6) + '" fill="#9b978f" fill-opacity=".6"/>';
+    g += '<line x1="' + sx(XA) + '" y1="' + sy(yh(XA)) + '" x2="' + sx(XB) + '" y2="' + sy(yh(XB)) + '" stroke="#fff" stroke-width="3.2"/>';
+    g += '</g>';
+    g += '<line x1="' + X + '" x2="' + X + '" y1="' + M.t + '" y2="' + (H - M.b) + '" stroke="#8d8a84" stroke-width="1" stroke-dasharray="3 4"/><text x="' + X + '" y="' + (H - M.b + 34) + '" text-anchor="middle" font-size="15" fill="' + TXT + '">x0</text>';
+    var peak = Math.min(85, room), gpeak = Math.min(150, room, peak * sp / sm);
+    g += '<path d="' + bell(X, yc, sp, peak, dir) + '" fill="' + ORA + '" fill-opacity=".35" stroke="' + ORA + '" stroke-width="1.8"/>';
+    g += '<path d="' + bell(X, yc, sm, gpeak, dir) + '" fill="' + GRN + '" fill-opacity=".4" stroke="' + GRN + '" stroke-width="1.8"/>';
+    g += '<line x1="' + (X - dir * 18) + '" x2="' + (X - dir * 18) + '" y1="' + sy(yc + pm) + '" y2="' + sy(yc - pm) + '" stroke="' + ORA + '" stroke-width="6"/>';
+    g += '<line x1="' + (X - dir * 8) + '" x2="' + (X - dir * 8) + '" y1="' + sy(yc + cm) + '" y2="' + sy(yc - cm) + '" stroke="' + GRN + '" stroke-width="6"/>';
+    [fl, -fl].forEach(function (d) { g += '<line x1="' + (X - dir * 30) + '" x2="' + (X - dir * 4) + '" y1="' + sy(yc + d) + '" y2="' + sy(yc + d) + '" stroke="#fff" stroke-width="1.4" stroke-dasharray="2 3"/>'; });
+    g += '<text x="' + (X - dir * 34) + '" y="' + (sy(yc - fl) + 14) + '" text-anchor="' + anc + '" font-size="11.5" fill="' + DIM + '">noise floor ±t·σ̂</text>';
+    var ny = yc + 1.05 * sp;
+    g += '<path d="M' + X + ',' + (sy(ny) - 8) + ' l8,8 l-8,8 l-8,-8 Z" fill="' + ORA + '"/><text x="' + (X - dir * 24) + '" y="' + (sy(ny) + 5) + '" text-anchor="' + anc + '" font-size="15" fill="' + TXT + '">new y (one case)</text>';
+    g += '<circle cx="' + X + '" cy="' + sy(yc) + '" r="8" fill="#fff"/><text x="' + (X - dir * 16) + '" y="' + (sy(yc) + 26) + '" text-anchor="' + anc + '" font-size="15" fill="' + TXT + '">ŷ (fit)</text>';
+    var xa = x0 <= 62 ? x0 + 17 : 26, dx = 16, ya = yh(xa), yb2 = yh(xa + dx);
+    g += '<path d="M' + sx(xa) + ',' + sy(ya) + ' H' + sx(xa + dx) + ' V' + sy(yb2) + '" fill="none" stroke="' + PUR + '" stroke-width="3"/><text x="' + ((sx(xa) + sx(xa + dx)) / 2) + '" y="' + (sy(ya) - 12) + '" text-anchor="middle" font-size="15" fill="' + TXT + '">β̂ (slope)</text>';
+    $('piv-svg').innerHTML = g;
+    var row = function (c, t1, t2, mid, lo2, hi2, code) { return '<div class="bar" style="--c:' + c + '">' + t1 + '<small>' + t2 + '</small></div><div>' + mid + '<small>' + lo2 + ' to ' + hi2 + '</small></div><div><code>' + code + '</code></div>'; };
+    $('piv-tb').innerHTML = '<div class="h">Interval</div><div class="h">Center and values</div><div class="h">R code</div>' +
+      row(PUR, 'Coefficient CI', 'Which slope (β) is plausible?', 'Center: β̂ = ' + f2(b), f2(b - t * seb), f2(b + t * seb), 'tidy(model, conf.int = TRUE)') +
+      row(GRN, 'Confidence interval for the mean response', 'Where is the average Y at x0?', 'Center: ŷ = ' + f1(yc), f1(yc - cm), f1(yc + cm), 'predict(model, newdata, interval = "confidence")') +
+      row(ORA, 'Prediction interval', 'Where will one new Y fall at x0?', 'Center: ŷ = ' + f1(yc), f1(yc - pm), f1(yc + pm), 'predict(model, newdata, interval = "prediction")') +
+      '<div class="fl">Noise floor (the prediction interval can never be narrower than this): ŷ ± t·σ̂ = ' + f1(yc) + ' ± ' + f1(fl) + ', width ' + f1(2 * fl) + '. Prediction interval width now: ' + f1(2 * pm) + '. CI for the mean width now: ' + f1(2 * cm) + '.</div>';
+  }
+  ['piv-n', 'piv-s', 'piv-x'].forEach(function (id) { $(id).addEventListener('input', draw); });
+  draw();
+})();
+</script>
+```
